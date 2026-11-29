@@ -92,6 +92,39 @@ jobs:
             export AGY_HOME="$PWD/vendor"
           fi
 
+      - name: Setup Node.js (bundles REA)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # Android SDK tools, JDK 21, Node.js, REA, JADX and Apktool, baked into the
+      # APK as the env "toolchains" layer (see env/toolchains/README.md).
+      - name: Build Bundled Toolchains Layer
+        env:
+          REA_VERSION: '6.10.1'
+          JADX_MCP_URL: https://github.com/1013503897/jadx-headless-mcp/releases/download/v0.8.0/jadx-headless-mcp-0.8.0-all.jar
+          JADX_MCP_SHA256: 4b9a01c23845c123c217840182d2b5f2c26a7ca20dec3d08810b310fc80a2372
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/toolchains"
+          mkdir -p "$work"
+          # REA for Android arm64: pick android-arm64 optional native packages
+          # (e.g. @napi-rs/lzma-android-arm64); never run install scripts.
+          npm install -g --prefix "$work/rea" "rea-agents@${REA_VERSION}" \
+            --os=android --cpu=arm64 --ignore-scripts --no-audit --no-fund
+          find "$work/rea/lib/node_modules/rea-agents" -path '*@napi-rs/lzma-android-arm64/package.json' | grep -q . \
+            || { echo "::error::REA android-arm64 lzma binding missing"; exit 1; }
+          curl -fsSL -o "$work/jadx-headless-mcp-0.8.0-all.jar" "$JADX_MCP_URL"
+          echo "${JADX_MCP_SHA256}  $work/jadx-headless-mcp-0.8.0-all.jar" | sha256sum -c -
+          python3 env/scripts/build_toolchains.py \
+            --out env/toolchains/dist \
+            --android-jar tools/android.jar --android-api 33 \
+            --rea-dir "$work/rea" \
+            --jadx-mcp-jar "$work/jadx-headless-mcp-0.8.0-all.jar" \
+            --cache "$work/debs"
+          echo "### Bundled toolchains" >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/- /' env/toolchains/dist/toolchains-contents.txt >> "$GITHUB_STEP_SUMMARY"
+
       - name: Build Standard Release APK (dist/antigravity.apk)
         run: |
           bash build.sh

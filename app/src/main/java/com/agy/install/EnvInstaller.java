@@ -92,6 +92,7 @@ public final class EnvInstaller {
                     manifest.bootstrapSha256, manifest.bootstrapSymlinkCount);
             OverlayCopier.overlay(assets, EnvPaths.ASSET_OVERLAY, stage);
             PkgInstaller.install(assets, stage, targetPrefix);
+            ToolchainInstaller.install(assets, stage);
             prepareTree(assets, stage, targetPrefix);
             writeMarker(stage, manifest, manifest.bootstrapSha256,
                     manifest.bootstrapSha256, false, targetPrefix);
@@ -163,14 +164,22 @@ public final class EnvInstaller {
         if (pkgChanged) {
             PkgInstaller.install(assets, prefix, targetPrefix);
         }
+        // Separate from the (never replaced) bootstrap so existing installs
+        // also receive bundled toolchain updates.
+        boolean toolchainsChanged = false;
+        try {
+            toolchainsChanged = ToolchainInstaller.install(assets, prefix);
+        } catch (IOException e) {
+            Log.w(TAG, "toolchains layer not applied: " + e.getMessage());
+        }
 
         boolean prefixMoved = !targetPrefix.equals(oldPath);
-        if (prefixMoved || overlayChanged || pkgChanged) {
+        if (prefixMoved || overlayChanged || pkgChanged || toolchainsChanged) {
             TermuxSymlinkFixer.fix(prefix, targetPrefix);
             TermuxShebangRewriter.rewrite(prefix, targetPrefix);
             TermuxPrefixRewriter.rewrite(prefix, targetPrefix);
         }
-        if (overlayChanged || pkgChanged) {
+        if (overlayChanged || pkgChanged || toolchainsChanged) {
             FileModeUtil.recursiveSetExec(new File(prefix, "bin"));
         }
         FileModeUtil.setExec(new File(prefix, "libexec/pkg/pkg"));
@@ -185,6 +194,7 @@ public final class EnvInstaller {
                 manifest.bootstrapSha256, bootstrapPending, targetPrefix);
         Log.i(TAG, "env managed layers ready: overlay=" + (overlayChanged ? "updated" : "current")
                 + " pkg=" + (pkgChanged ? "updated" : "current")
+                + " toolchains=" + (toolchainsChanged ? "updated" : "current")
                 + " bootstrap=" + (bootstrapPending ? "pending" : "current"));
     }
 

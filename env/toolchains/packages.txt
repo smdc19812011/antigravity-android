@@ -1,0 +1,19 @@
+# Termux (aarch64, main) packages baked into the APK as the "toolchains" layer.
+# They are installed into $PREFIX on first launch and on app updates, so chats
+# and projects can use them without downloading anything.
+# Dependencies are resolved automatically; packages already in the base
+# bootstrap are skipped unless a newer version is required.
+
+# --- Android app development (on-device SDK) ---
+openjdk-21        # JDK: javac, java, jar, keytool, jarsigner
+aapt              # aapt (+ zipalign) resource packaging
+aapt2             # aapt2 resource compiler/linker
+d8                # dex compiler (d8/r8)
+apksigner         # APK signing and verification
+android-tools     # adb, fastboot
+kotlin            # kotlinc / kotlin compiler
+
+# --- Reverse engineering ---
+nodejs-lts        # Node.js 24 LTS + npm, runtime for REA (rea-agents)
+jadx              # DEX/APK decompiler (used by REA's Android analysis)
+apktool           # APK resource decoding/rebuilding (REA_APKTOOL_COMMAND)

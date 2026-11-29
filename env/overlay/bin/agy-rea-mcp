@@ -1,0 +1,33 @@
+#!/system/bin/sh
+# agy-rea-mcp -- start the bundled REA (Reverse Engineer Anything) MCP server
+# over stdio. Registered in ~/.gemini/config/mcp_config.json so every chat and
+# project can use REA without installing anything.
+#
+# Like the runtime bridges, it runs under Android's /system/bin/sh (no bionic
+# env needed when the language server launches it directly), sets up the
+# prefix environment, then execs the bionic node binary.
+_agy_dir=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
+PREFIX="${PREFIX:-$_agy_dir}"
+unset _agy_dir
+export PREFIX
+export HOME="${HOME:-$(dirname "$PREFIX")}"
+export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
+if [ -f "$PREFIX/lib/libtermux-exec.so" ]; then
+    export LD_PRELOAD="$PREFIX/lib/libtermux-exec.so"
+else
+    unset LD_PRELOAD
+fi
+export LD_LIBRARY_PATH="$PREFIX/lib"
+export PATH="$PREFIX/bin:/system/bin"
+export SSL_CERT_FILE="$PREFIX/etc/tls/cert.pem"
+export CURL_CA_BUNDLE="$PREFIX/etc/tls/cert.pem"
+export OPENSSL_CONF="$PREFIX/etc/tls/openssl.cnf"
+export LANG="${LANG:-C.UTF-8}"
+[ -f "$PREFIX/etc/profile.d/10-toolchains.sh" ] && . "$PREFIX/etc/profile.d/10-toolchains.sh"
+
+REA="$PREFIX/lib/node_modules/rea-agents/scripts/rea.mjs"
+if [ ! -x "$PREFIX/bin/node" ] || [ ! -f "$REA" ]; then
+    echo "agy-rea-mcp: REA is not installed under $PREFIX" >&2
+    exit 127
+fi
+exec "$PREFIX/bin/node" "$REA" mcp "$@"

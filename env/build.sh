@@ -29,6 +29,15 @@ pack_assets() {
     cp -a "$ENV_DIR/overlay" "$ASSETS/env/overlay"
     cp -f "$ENV_DIR/bootstrap/bootstrap.tar.gz" "$ASSETS/env/bootstrap/"
     [ -f "$ENV_DIR/seed-packages.txt" ] && cp -f "$ENV_DIR/seed-packages.txt" "$ASSETS/env/seed-packages.txt" || true
+    # Optional toolchains layer (built in CI by scripts/build_toolchains.py into
+    # toolchains/dist); applied on device by ToolchainInstaller.
+    if [ -f "$ENV_DIR/toolchains/dist/toolchains.tar.gz" ]; then
+        mkdir -p "$ASSETS/env/toolchains"
+        cp -f "$ENV_DIR/toolchains/dist/toolchains.tar.gz" "$ENV_DIR/toolchains/dist/toolchains.sha256" "$ASSETS/env/toolchains/"
+        log "toolchains: $(du -h "$ENV_DIR/toolchains/dist/toolchains.tar.gz" | cut -f1)"
+    else
+        log "toolchains: not built (APK will not include bundled toolchains)"
+    fi
     python3 "$ENV_DIR/scripts/make_manifest.py" "$ASSETS/env"
     log "assets -> $ASSETS"
     find "$ASSETS" -maxdepth 3 | sed 's/^/  /' >&2

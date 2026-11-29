@@ -176,3 +176,21 @@ agy-notify cancel -t "Build Finished"
 - **Documentation Sync:** Every module (`modules/*`, `app/`, `web/`, `env/`) must maintain an accurate, concise `README.md`. Any change to code, interfaces, or flags MUST be accompanied by immediate documentation updates.
 - **No Hardcoded Crutches:** Avoid hardcoding paths or assumptions where dynamic calculation (`$PREFIX`, `$HOME`, `$PROJECT_ROOT`) is possible.
 - **Clean State:** Keep working trees clean, avoid creating dead or duplicated state, and do not commit temporary build artifacts.
+
+<!-- agy:bundled-toolchains:start (managed by Antigravity; edits inside this block are replaced on app updates) -->
+## 8. Bundled Toolchains (preinstalled, no download needed)
+
+These tools ship inside the app and are already on `$PATH` in every chat and project. **Do not `pkg install` or download them**; use them directly. Run `agy-toolchains` to list versions and verify that each tool starts.
+
+- **Android app development (on-device SDK):**
+  - JDK 21: `java`, `javac`, `jar`, `keytool`, `jarsigner` (`$JAVA_HOME`). Kotlin: `kotlinc`.
+  - Build tools: `aapt2`, `aapt`, `zipalign`, `d8` (dex), `apksigner`; device tools: `adb`, `fastboot`.
+  - SDK layout: `$ANDROID_HOME` (= `$PREFIX/opt/android-sdk`) with `platforms/android-33/android.jar`, `build-tools/<ver>/` and `platform-tools/`.
+  - Offline build pipeline (no Gradle needed): `aapt2 compile` resources -> `aapt2 link -I $ANDROID_HOME/platforms/android-33/android.jar --manifest AndroidManifest.xml --java gen` -> `javac`/`kotlinc` against `android.jar` -> `d8 --lib android.jar` -> zip `classes.dex` into the APK -> `zipalign -p 4` -> `apksigner sign` (create a key once with `keytool -genkeypair`). `--target-sdk-version` may be higher than 33, but only APIs up to 33 are available at compile time.
+  - Gradle is not bundled: Gradle projects need the Android Gradle Plugin and dependencies from Maven, which requires network access. If you do use Gradle, set `android.aapt2FromMavenOverride=$PREFIX/bin/aapt2` in `gradle.properties`.
+- **Reverse engineering:**
+  - **REA (Reverse Engineer Anything)** is registered as the `rea` MCP server in every conversation; prefer its tools for analysing binaries, APKs, JavaScript/Electron apps, .NET assemblies and websites. CLI: `rea` (`rea --help`).
+  - REA's Android analysis is preconfigured: headless JADX (`$REA_JADX_MCP_JAR`), Apktool (`$REA_APKTOOL_COMMAND`) and adb (`$REA_ADB_PATH`).
+  - Also available directly: `jadx` (DEX/APK decompiler), `apktool` (decode/rebuild resources), `node`/`npm` (Node.js 24 LTS).
+  - Not available on Android: desktop native-analysis engines (Hopper, Ghidra, IDA) and REA's live process capture.
+<!-- agy:bundled-toolchains:end -->

@@ -37,6 +37,9 @@ public final class EnvInstallScheduler {
                     // so bridges set the bionic env for each child only. Seeded
                     // packages can add commands, so refresh the bridge inventory after them.
                     ShellBridgeInstaller.install(rm, fresh || seeded);
+                    // Bundled toolchains: agent rules block + REA MCP server, for every chat/project.
+                    ToolchainRegistration.sync(rm.appContext(), rm.getProjectsDir().getParentFile(),
+                            EnvInstaller.prefix(rm.appContext()));
                     Log.i(TAG, "env ready; bundle=" + manifest.bundleId
                             + " seeded=" + seeded + "; runtime/bin bridges refreshed");
                 } catch (Throwable e) {

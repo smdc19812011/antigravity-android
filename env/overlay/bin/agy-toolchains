@@ -1,0 +1,45 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# agy-toolchains -- list the bundled toolchains (Android SDK tools, JDK, Node.js,
+# REA, JADX, Apktool) and check that each one starts.
+set -u
+if [ -z "${PREFIX:-}" ]; then
+    PREFIX="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd)"
+fi
+[ -f "$PREFIX/etc/profile.d/10-toolchains.sh" ] && . "$PREFIX/etc/profile.d/10-toolchains.sh"
+
+contents="$PREFIX/var/lib/agy/toolchains.contents"
+if [ ! -f "$contents" ]; then
+    echo "No bundled toolchains are installed (this build was made without them)."
+    exit 1
+fi
+echo "Bundled toolchains ($(cat "$PREFIX/var/lib/agy/toolchains.sha256" 2>/dev/null | cut -c1-12)):"
+sed 's/^/  /' "$contents"
+echo
+echo "JAVA_HOME=${JAVA_HOME:-}  ANDROID_HOME=${ANDROID_HOME:-}"
+echo
+
+fail=0
+check() {
+    local name="$1"; shift
+    local out
+    if out="$("$@" 2>&1 | head -n 1)" && [ -n "$out" ]; then
+        printf '  %-10s OK    %s\n' "$name" "$out"
+    else
+        printf '  %-10s FAIL  %s\n' "$name" "${out:-no output}"
+        fail=1
+    fi
+}
+check java      java -version
+check javac     javac -version
+check kotlinc   kotlinc -version
+check aapt2     aapt2 version
+check aapt      aapt v
+check d8        d8 --version
+check apksigner apksigner --version
+check adb       adb version
+check node      node --version
+check npm       npm --version
+check rea       rea --version
+check jadx      jadx --version
+check apktool   apktool --version
+exit "$fail"
