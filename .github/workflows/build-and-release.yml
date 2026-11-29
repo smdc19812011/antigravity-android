@@ -108,12 +108,18 @@ jobs:
           set -euo pipefail
           work="$RUNNER_TEMP/toolchains"
           mkdir -p "$work"
-          # REA for Android arm64: pick android-arm64 optional native packages
-          # (e.g. @napi-rs/lzma-android-arm64); never run install scripts.
+          # REA is published with bundled, pure-JS dependencies; never run
+          # install scripts. Prefer android-arm64 for any optional native package.
           npm install -g --prefix "$work/rea" "rea-agents@${REA_VERSION}" \
             --os=android --cpu=arm64 --ignore-scripts --no-audit --no-fund
-          find "$work/rea/lib/node_modules/rea-agents" -path '*@napi-rs/lzma-android-arm64/package.json' | grep -q . \
-            || { echo "::error::REA android-arm64 lzma binding missing"; exit 1; }
+          rea="$work/rea/lib/node_modules/rea-agents"
+          # Drop binaries that cannot load on Android (bionic): node-pty's
+          # macOS/Windows/glibc prebuilds, the Windows native module, and frida
+          # (optional; its binary is fetched by an install script we never run).
+          # REA's MCP server starts without them; only live process capture needs node-pty.
+          rm -rf "$rea"/node_modules/@lydell/node-pty-* "$rea/native/windows" "$rea/node_modules/frida"
+          test "$(node "$rea/scripts/rea.mjs" --version)" = "${REA_VERSION}"
+          du -sh "$rea"
           curl -fsSL -o "$work/jadx-headless-mcp-0.8.0-all.jar" "$JADX_MCP_URL"
           echo "${JADX_MCP_SHA256}  $work/jadx-headless-mcp-0.8.0-all.jar" | sha256sum -c -
           python3 env/scripts/build_toolchains.py \

@@ -13,7 +13,9 @@ downloading anything:
 `.github/workflows/build-and-release.yml` → step *Build Bundled Toolchains Layer*:
 
 1. `npm install -g --prefix … rea-agents@<ver> --os=android --cpu=arm64 --ignore-scripts`
-   (selects REA's android-arm64 native packages; fails if the lzma binding is missing).
+   (REA ships bundled pure-JS dependencies), then prunes binaries that cannot load on
+   Android: node-pty's macOS/Windows/glibc prebuilds, REA's Windows native module and
+   `frida`. REA's MCP server starts without them; only live process capture is lost.
 2. Downloads `jadx-headless-mcp-0.8.0-all.jar` and verifies the SHA-256 published in REA's docs.
 3. `env/scripts/build_toolchains.py` resolves `packages.txt` against the Termux
    aarch64 index (skipping packages already in the base bootstrap), verifies every
