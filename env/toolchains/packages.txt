@@ -14,6 +14,7 @@ android-tools     # adb, fastboot
 kotlin            # kotlinc / kotlin compiler
 
 # --- Reverse engineering ---
-nodejs-lts        # Node.js 24 LTS + npm, runtime for REA (rea-agents)
+nodejs-lts        # Node.js 24 LTS, runtime for REA (rea-agents)
+npm               # npm (split from nodejs-lts in Termux since 24.13)
 jadx              # DEX/APK decompiler (used by REA's Android analysis)
 apktool           # APK resource decoding/rebuilding (REA_APKTOOL_COMMAND)
