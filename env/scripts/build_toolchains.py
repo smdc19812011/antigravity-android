@@ -291,6 +291,39 @@ def add_rea(root: Path, rea_dir: Path, jadx_mcp_jar: Path | None, owned: set[str
     return json.loads((pkg_dir / "package.json").read_text())["version"]
 
 
+# Entry points that must exist (and resolve inside the prefix) in the layer.
+REQUIRED = {
+    "openjdk-21": ["bin/java", "bin/javac", "bin/keytool", "bin/jar"],
+    "aapt": ["bin/aapt", "bin/zipalign"],
+    "aapt2": ["bin/aapt2"],
+    "d8": ["bin/d8"],
+    "apksigner": ["bin/apksigner"],
+    "android-tools": ["bin/adb", "bin/fastboot"],
+    "kotlin": ["bin/kotlinc"],
+    "nodejs-lts": ["bin/node", "bin/npm"],
+    "jadx": ["bin/jadx"],
+    "apktool": ["bin/apktool"],
+}
+
+
+def verify_layer(root: Path, packages: list[str], api: int, with_rea: bool) -> None:
+    need = [p for pkg in packages for p in REQUIRED.get(pkg, [])]
+    need += [f"{SDK_REL}/platforms/android-{api}/android.jar"]
+    if with_rea:
+        need += ["bin/rea", "lib/node_modules/rea-agents/scripts/rea.mjs"]
+    missing = []
+    for rel in need:
+        path = root / rel
+        resolved = os.path.realpath(path)
+        ok = path.exists() and (resolved == str(root.resolve()) or resolved.startswith(str(root.resolve()) + os.sep))
+        target = f" -> {os.readlink(path)}" if path.is_symlink() else ""
+        log(f"  verify {'OK  ' if ok else 'MISSING'} {rel}{target}")
+        if not ok:
+            missing.append(rel)
+    if missing:
+        raise SystemExit(f"toolchains layer is missing required entry points: {', '.join(missing)}")
+
+
 def write_pkg_db(root: Path, name: str, version: str, arch: str, files: list[str]) -> list[str]:
     d = "var/lib/pkg/installed"
     (root / d).mkdir(parents=True, exist_ok=True)
@@ -384,6 +417,8 @@ def main() -> None:
             owned.update(write_pkg_db(root, "rea-agents", ver, "all",
                                       [p for p in owned if p.startswith("lib/node_modules/rea-agents/")
                                        or p in ("bin/rea", "bin/rea-agents") or p.startswith("share/rea/")]))
+
+        verify_layer(root, wanted, args.android_api, bool(args.rea_dir))
 
         state = "var/lib/agy"
         (root / state).mkdir(parents=True, exist_ok=True)
