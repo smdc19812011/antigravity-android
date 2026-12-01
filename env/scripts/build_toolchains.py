@@ -306,8 +306,32 @@ REQUIRED = {
 }
 
 
-def verify_layer(root: Path, packages: list[str], api: int, with_rea: bool) -> None:
-    need = [p for pkg in packages for p in REQUIRED.get(pkg, [])]
+def add_binary(root: Path, spec: str, owned: set[str]) -> tuple[str, str, str]:
+    """NAME:VERSION:PATH -> install PATH as bin/<basename(PATH)>, return (name, version, rel)."""
+    name, version, path = spec.split(":", 2)
+    src = Path(path)
+    if not src.is_file():
+        raise SystemExit(f"--binary file not found: {src}")
+    rel = f"bin/{src.name}"
+    (root / "bin").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, root / rel)
+    os.chmod(root / rel, 0o755)
+    owned.add(rel)
+    return name, version, rel
+
+
+def add_license(root: Path, spec: str, owned: set[str]) -> str:
+    """NAME:PATH -> share/licenses/NAME/<basename(PATH)> (kept: not under the trimmed doc paths)."""
+    name, path = spec.split(":", 1)
+    rel = f"share/licenses/{name}/{Path(path).name}"
+    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(path, root / rel)
+    owned.add(rel)
+    return rel
+
+
+def verify_layer(root: Path, packages: list[str], api: int, with_rea: bool, extra: list[str] = ()) -> None:
+    need = [p for pkg in packages for p in REQUIRED.get(pkg, [])] + list(extra)
     need += [f"{SDK_REL}/platforms/android-{api}/android.jar"]
     if with_rea:
         need += ["bin/rea", "lib/node_modules/rea-agents/scripts/rea.mjs"]
@@ -358,6 +382,10 @@ def main() -> None:
     ap.add_argument("--jadx-mcp-jar", type=Path, help="verified jadx-headless-mcp jar for REA")
     ap.add_argument("--cache", type=Path, default=Path(tempfile.gettempdir()) / "agy-toolchain-debs")
     ap.add_argument("--mirror", action="append", help="override repo.conf mirrors (repeatable)")
+    ap.add_argument("--binary", action="append", default=[], metavar="NAME:VERSION:PATH",
+                    help="prebuilt aarch64-android executable installed as bin/<file name> (repeatable)")
+    ap.add_argument("--license", action="append", default=[], metavar="NAME:PATH",
+                    help="license/notice file shipped under share/licenses/NAME/ (repeatable)")
     args = ap.parse_args()
 
     wanted = read_list(args.packages)
@@ -418,7 +446,17 @@ def main() -> None:
                                       [p for p in owned if p.startswith("lib/node_modules/rea-agents/")
                                        or p in ("bin/rea", "bin/rea-agents") or p.startswith("share/rea/")]))
 
-        verify_layer(root, wanted, args.android_api, bool(args.rea_dir))
+        bin_rels = []
+        for spec in args.binary:
+            name, ver, rel = add_binary(root, spec, owned)
+            lic = [add_license(root, l, owned) for l in args.license if l.split(":", 1)[0] == name]
+            owned.update(write_pkg_db(root, name, ver, "aarch64", [rel] + lic))
+            contents.append(f"{name} {ver} (prebuilt)")
+            bin_rels.append(rel)
+        for l in args.license:
+            if l.split(":", 1)[0] not in {b.split(":", 1)[0] for b in args.binary}:
+                add_license(root, l, owned)
+        verify_layer(root, wanted, args.android_api, bool(args.rea_dir), bin_rels)
 
         state = "var/lib/agy"
         (root / state).mkdir(parents=True, exist_ok=True)

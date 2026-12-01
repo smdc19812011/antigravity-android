@@ -19,7 +19,7 @@ import java.io.InputStream;
  * <ul>
  *   <li>keeps the "Bundled Toolchains" block of ~/.gemini/config/AGENTS.md in sync
  *       with the seed copy, replacing only the text between the managed markers;</li>
- *   <li>registers the bundled REA MCP server as {@code rea} in
+ *   <li>registers the bundled MCP servers ({@code rea}, {@code craft-anything}) in
  *       ~/.gemini/config/mcp_config.json, leaving other servers untouched.</li>
  * </ul>
  */
@@ -28,7 +28,11 @@ public final class ToolchainRegistration {
     private static final String TAG = "ToolchainRegistration";
     static final String BLOCK_START = "<!-- agy:bundled-toolchains:start";
     static final String BLOCK_END = "<!-- agy:bundled-toolchains:end -->";
-    static final String MCP_NAME = "rea";
+    /** Bundled MCP servers: name, launcher, and a file that must exist before registering. */
+    static final String[][] MCP_SERVERS = {
+            {"rea", "bin/agy-rea-mcp", "lib/node_modules/rea-agents/scripts/rea.mjs"},
+            {"craft-anything", "bin/agy-craft-mcp", "bin/craft-anything-cli"},
+    };
 
     private ToolchainRegistration() {
     }
@@ -46,10 +50,12 @@ public final class ToolchainRegistration {
         } catch (Exception e) {
             Log.w(TAG, "AGENTS.md toolchain block not synced: " + e.getMessage());
         }
-        try {
-            registerReaMcp(new File(configDir, "mcp_config.json"), prefix);
-        } catch (Exception e) {
-            Log.w(TAG, "REA MCP server not registered: " + e.getMessage());
+        for (String[] server : MCP_SERVERS) {
+            try {
+                registerMcp(new File(configDir, "mcp_config.json"), prefix, server[0], server[1], server[2]);
+            } catch (Exception e) {
+                Log.w(TAG, server[0] + " MCP server not registered: " + e.getMessage());
+            }
         }
     }
 
@@ -84,11 +90,11 @@ public final class ToolchainRegistration {
         return (s < 0 || e < 0) ? null : text.substring(s, e + BLOCK_END.length());
     }
 
-    /** Adds/updates mcpServers.rea when the bundled REA launcher is installed. */
-    static boolean registerReaMcp(File config, File prefix) throws Exception {
-        File launcher = new File(prefix, "bin/agy-rea-mcp");
-        File rea = new File(prefix, "lib/node_modules/rea-agents/scripts/rea.mjs");
-        if (!launcher.isFile() || !rea.isFile()) {
+    /** Adds/updates mcpServers.&lt;name&gt; when the bundled launcher and its program are installed. */
+    static boolean registerMcp(File config, File prefix, String name, String launcherRel, String requiredRel)
+            throws Exception {
+        File launcher = new File(prefix, launcherRel);
+        if (!launcher.isFile() || !new File(prefix, requiredRel).isFile()) {
             return false;
         }
         JSONObject root = new JSONObject();
@@ -106,7 +112,7 @@ public final class ToolchainRegistration {
         JSONObject entry = new JSONObject();
         entry.put("command", launcher.getAbsolutePath());
         entry.put("args", new org.json.JSONArray());
-        JSONObject existing = servers.optJSONObject(MCP_NAME);
+        JSONObject existing = servers.optJSONObject(name);
         if (existing != null && existing.optString("command").equals(entry.optString("command"))
                 && existing.optJSONArray("args") != null && existing.optJSONArray("args").length() == 0) {
             return false;
@@ -114,9 +120,9 @@ public final class ToolchainRegistration {
         if (existing != null && existing.has("disabled")) {
             entry.put("disabled", existing.opt("disabled"));  // respect a user's choice to disable it
         }
-        servers.put(MCP_NAME, entry);
+        servers.put(name, entry);
         AtomicFileWriter.writeText(config, root.toString(2) + "\n");
-        Log.i(TAG, "registered REA MCP server in " + config);
+        Log.i(TAG, "registered " + name + " MCP server in " + config);
         return true;
     }
 

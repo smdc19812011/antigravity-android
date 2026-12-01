@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # agy-toolchains -- list the bundled toolchains (Android SDK tools, JDK, Node.js,
-# REA, JADX, Apktool) and check that each one starts.
+# REA, Craft Anything, JADX, Apktool) and check that each one starts.
 set -u
 if [ -z "${PREFIX:-}" ]; then
     PREFIX="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd)"
@@ -42,4 +42,5 @@ check npm       npm --version
 check rea       rea --version
 check jadx      jadx --version
 check apktool   apktool --version
+check craft     craft-anything-cli --version
 exit "$fail"

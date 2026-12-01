@@ -1,0 +1,32 @@
+#!/system/bin/sh
+# agy-craft-mcp -- start the bundled Craft Anything engine as an MCP server
+# (stdio). Registered in ~/.gemini/config/mcp_config.json as "craft-anything"
+# so every chat and project can use its tools without installing anything.
+#
+# Runs under Android's /system/bin/sh like the runtime bridges (no bionic env
+# needed when the language server launches it), sets up the prefix env, then
+# execs craft-anything-cli.
+_agy_dir=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
+PREFIX="${PREFIX:-$_agy_dir}"
+unset _agy_dir
+export PREFIX
+export HOME="${HOME:-$(dirname "$PREFIX")}"
+export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
+if [ -f "$PREFIX/lib/libtermux-exec.so" ]; then
+    export LD_PRELOAD="$PREFIX/lib/libtermux-exec.so"
+else
+    unset LD_PRELOAD
+fi
+export LD_LIBRARY_PATH="$PREFIX/lib"
+export PATH="$PREFIX/bin:/system/bin"
+export SSL_CERT_FILE="$PREFIX/etc/tls/cert.pem"
+export CURL_CA_BUNDLE="$PREFIX/etc/tls/cert.pem"
+export LANG="${LANG:-C.UTF-8}"
+[ -f "$PREFIX/etc/profile.d/10-toolchains.sh" ] && . "$PREFIX/etc/profile.d/10-toolchains.sh"
+
+CLI="$PREFIX/bin/craft-anything-cli"
+if [ ! -x "$CLI" ]; then
+    echo "agy-craft-mcp: Craft Anything is not installed under $PREFIX" >&2
+    exit 127
+fi
+exec "$CLI" mcp "$@"

@@ -31,6 +31,9 @@ jobs:
   build:
     name: Build Both Release Editions
     runs-on: ubuntu-latest
+    env:
+      # Craft Anything (storytold/craft-anything), bundled as an MCP server; pinned for reproducible builds.
+      CRAFT_ANYTHING_REV: 6c7d1f07f9f33643714bd203e1e004f04481f28e
 
     steps:
       - name: Checkout Source Code
@@ -97,8 +100,47 @@ jobs:
         with:
           node-version: '24'
 
-      # Android SDK tools, JDK 21, Node.js, REA, JADX and Apktool, baked into the
-      # APK as the env "toolchains" layer (see env/toolchains/README.md).
+      - name: Setup Rust 1.97 for Android (Craft Anything)
+        run: rustup toolchain install 1.97.0 --profile minimal --target aarch64-linux-android
+
+      - name: Cache Craft Anything Build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/craft-target
+          key: craft-anything-${{ env.CRAFT_ANYTHING_REV }}-aarch64-linux-android-api24
+
+      - name: Build Craft Anything CLI (aarch64-linux-android)
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/craft-anything"
+          git init -q "$src"
+          git -C "$src" remote add origin https://github.com/storytold/craft-anything
+          git -C "$src" fetch -q --depth 1 origin "$CRAFT_ANYTHING_REV"
+          git -C "$src" checkout -q FETCH_HEAD
+          ndk="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}}"
+          test -d "$ndk" || { echo "::error::Android NDK not found on the runner"; exit 1; }
+          tc="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export ANDROID_NDK_ROOT="$ndk" ANDROID_NDK_HOME="$ndk"
+          export CC_aarch64_linux_android="$tc/aarch64-linux-android24-clang"
+          export CXX_aarch64_linux_android="$tc/aarch64-linux-android24-clang++"
+          export AR_aarch64_linux_android="$tc/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$tc/aarch64-linux-android24-clang"
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/craft-target"
+          (cd "$src" && cargo +1.97.0 build --release --locked -p craft-anything-cli --target aarch64-linux-android)
+          out="$RUNNER_TEMP/craft-out"
+          mkdir -p "$out"
+          "$tc/llvm-strip" -o "$out/craft-anything-cli" "$CARGO_TARGET_DIR/aarch64-linux-android/release/craft-anything-cli"
+          cp "$src/LICENSE-APACHE" "$src/LICENSE-MIT" "$src/NOTICE" "$out/"
+          version="$(sed -n 's/^version *= *"\(.*\)"/\1/p' "$src/Cargo.toml" | head -n1)"
+          echo "CRAFT_ANYTHING_VERSION=${version:-0}+${CRAFT_ANYTHING_REV:0:7}" >> "$GITHUB_ENV"
+          file "$out/craft-anything-cli"
+          ls -lh "$out/craft-anything-cli"
+
+      # Android SDK tools, JDK 21, Node.js, REA, Craft Anything, JADX and Apktool,
+      # baked into the APK as the env "toolchains" layer (see env/toolchains/README.md).
       - name: Build Bundled Toolchains Layer
         env:
           REA_VERSION: '6.10.1'
@@ -127,6 +169,10 @@ jobs:
             --android-jar tools/android.jar --android-api 33 \
             --rea-dir "$work/rea" \
             --jadx-mcp-jar "$work/jadx-headless-mcp-0.8.0-all.jar" \
+            --binary "craft-anything:${CRAFT_ANYTHING_VERSION}:$RUNNER_TEMP/craft-out/craft-anything-cli" \
+            --license "craft-anything:$RUNNER_TEMP/craft-out/LICENSE-APACHE" \
+            --license "craft-anything:$RUNNER_TEMP/craft-out/LICENSE-MIT" \
+            --license "craft-anything:$RUNNER_TEMP/craft-out/NOTICE" \
             --cache "$work/debs"
           echo "### Bundled toolchains" >> "$GITHUB_STEP_SUMMARY"
           sed 's/^/- /' env/toolchains/dist/toolchains-contents.txt >> "$GITHUB_STEP_SUMMARY"

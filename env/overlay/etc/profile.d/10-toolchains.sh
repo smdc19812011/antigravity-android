@@ -17,3 +17,11 @@ for _agy_jar in "$PREFIX"/share/rea/jadx-headless-mcp-*-all.jar; do
     [ -f "$_agy_jar" ] && export REA_JADX_MCP_JAR="$_agy_jar"
 done
 unset _agy_jar
+
+# Craft Anything (craft-anything-cli): Android has no standard config dir or
+# OS keychain, so keep its settings/store in $HOME/.config and use its
+# owner-only key file.
+if [ -x "$PREFIX/bin/craft-anything-cli" ]; then
+    export CRAFT_ANYTHING_CONFIG_DIR="${CRAFT_ANYTHING_CONFIG_DIR:-$HOME/.config/craft-anything}"
+    export CRAFT_ANYTHING_NO_KEYCHAIN=1
+fi

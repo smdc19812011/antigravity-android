@@ -6,7 +6,7 @@ downloading anything:
 | Purpose | Tools |
 | --- | --- |
 | Android app development | JDK 21 (`java`, `javac`, `keytool`…), `kotlinc`, `aapt2`, `aapt`, `zipalign`, `d8`, `apksigner`, `adb`, `fastboot`, SDK layout in `$PREFIX/opt/android-sdk` (`platforms/android-33`, `build-tools/<ver>`, `platform-tools`) |
-| Reverse engineering | REA (`rea-agents`, MCP server `rea` + `rea` CLI), JADX, Apktool, Node.js 24 LTS, `jadx-headless-mcp` (REA's APK backend) |
+| Reverse engineering | REA (`rea-agents`, MCP server `rea` + `rea` CLI), Craft Anything (`craft-anything-cli`, MCP server `craft-anything`), JADX, Apktool, Node.js 24 LTS, `jadx-headless-mcp` (REA's APK backend) |
 
 ## How it is built (CI)
 
@@ -17,6 +17,10 @@ downloading anything:
    Android: node-pty's macOS/Windows/glibc prebuilds, REA's Windows native module and
    `frida`. REA's MCP server starts without them; only live process capture is lost.
 2. Downloads `jadx-headless-mcp-0.8.0-all.jar` and verifies the SHA-256 published in REA's docs.
+   Builds `craft-anything-cli` from the pinned `CRAFT_ANYTHING_REV` commit of
+   storytold/craft-anything with Rust 1.97 for `aarch64-linux-android` (API 24, the runner's
+   NDK), strips it, and passes it with its LICENSE-APACHE/LICENSE-MIT/NOTICE via
+   `--binary`/`--license` (the cargo build is cached per commit).
 3. `env/scripts/build_toolchains.py` resolves `packages.txt` against the Termux
    aarch64 index (skipping packages already in the base bootstrap), verifies every
    `.deb` against the index SHA-256, unpacks them into a staging prefix, recreates
@@ -37,15 +41,16 @@ packages, edits) are untouched. The usual prefix/shebang/symlink rewriters then 
 
 `ToolchainRegistration` (after the env is ready) keeps the *Bundled Toolchains*
 block of `~/.gemini/config/AGENTS.md` in sync with the seed copy and registers the
-`rea` MCP server (`$PREFIX/bin/agy-rea-mcp`) in `~/.gemini/config/mcp_config.json`
-without touching other servers. `etc/profile.d/10-toolchains.sh` exports
+`rea` (`$PREFIX/bin/agy-rea-mcp`) and `craft-anything` (`$PREFIX/bin/agy-craft-mcp`) MCP
+servers in `~/.gemini/config/mcp_config.json` without touching other servers. `etc/profile.d/10-toolchains.sh` exports
 `JAVA_HOME`, `ANDROID_HOME`, `REA_ADB_PATH`, `REA_APKTOOL_COMMAND` and
-`REA_JADX_MCP_JAR`. Run `agy-toolchains` on the device to list versions and check
+`REA_JADX_MCP_JAR`, plus `CRAFT_ANYTHING_CONFIG_DIR` (`~/.config/craft-anything`) and
+`CRAFT_ANYTHING_NO_KEYCHAIN=1` (Android has no OS keychain for it). Run `agy-toolchains` on the device to list versions and check
 that each tool starts.
 
 ## Changing the contents
 
-Edit `packages.txt` (Termux package names) or the REA version in the workflow.
+Edit `packages.txt` (Termux package names), or the REA version / `CRAFT_ANYTHING_REV` in the workflow.
 Not bundled on purpose: Gradle (Android Gradle Plugin builds still need Maven
 network access) and newer Android platform jars (the Android SDK license does not
 allow redistributing them; the layer reuses the repo's `tools/android.jar`, API 33).
