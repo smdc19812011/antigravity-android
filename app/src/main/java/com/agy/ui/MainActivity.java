@@ -435,6 +435,33 @@ public class MainActivity extends Activity
     public static final int REQUEST_DIR_CHOOSER = 2002;
     public static final int REQUEST_CHAT_BACKUP_CREATE = 2003;
     public static final int REQUEST_CHAT_BACKUP_RESTORE = 2004;
+    public static final int REQUEST_ATTACH_FILES = 2005;
+
+    /** "+" > File: Android document picker for any type, multiple selection. */
+    public void launchAttachmentPicker() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            startActivityForResult(intent, REQUEST_ATTACH_FILES);
+        } catch (Throwable t) {
+            Log.w(TAG, "Cannot launch attachment picker: " + t.getMessage());
+            deliverAttachments("{\"ok\":false,\"error\":\"Cannot open the file picker\"}");
+        }
+    }
+
+    /** Hands an AttachmentManager result to the web UI. Safe from any thread. */
+    public void deliverAttachments(final String json) {
+        if (webViewHost == null || webViewHost.getWebView() == null) return;
+        webViewHost.getWebView().post(new Runnable() {
+            @Override
+            public void run() {
+                webViewHost.getWebView().evaluateJavascript(
+                        "window.__agOnAttachments && window.__agOnAttachments(" + json + ");", null);
+            }
+        });
+    }
 
     public void launchChatBackupCreate() {
         try {
@@ -507,6 +534,26 @@ public class MainActivity extends Activity
                         : androidBridge.importChatsFromUri(uri);
                 notifyChatBackupResult(res);
             }, "ChatBackupWorker").start();
+            return;
+        }
+        if (requestCode == REQUEST_ATTACH_FILES) {
+            final List<Uri> picked = new ArrayList<>();
+            if (resultCode == RESULT_OK && data != null) {
+                ClipData clip = data.getClipData();
+                if (clip != null) {
+                    for (int i = 0; i < clip.getItemCount(); i++) picked.add(clip.getItemAt(i).getUri());
+                } else if (data.getData() != null) {
+                    picked.add(data.getData());
+                }
+            }
+            if (picked.isEmpty()) {
+                deliverAttachments("{\"ok\":false,\"cancelled\":true}");
+                return;
+            }
+            deliverAttachments("{\"ok\":true,\"pending\":" + picked.size() + "}");
+            new Thread(() -> deliverAttachments(
+                    com.agy.attach.AttachmentManager.copyUris(getApplicationContext(), picked)),
+                    "AttachFilesWorker").start();
             return;
         }
         if (requestCode == REQUEST_DIR_CHOOSER) {

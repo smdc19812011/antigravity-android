@@ -150,6 +150,24 @@ def patch_main(file_path):
         content = content.replace(lxb_target, lxb_replacement, 1)
         print("[web-patch] LXb fallback to first sort group enabled")
 
+    # 8. "+" (Add Context) menu: attach any file or an installed app's APKs.
+    #    window.__agAttach comes from web/src/patches/attachments; Ea is the
+    #    composer's insert-text callback (the one "Mentions" uses for "@").
+    attach_target = 'Ma.push({icon:Fa=>A.createElement(W,{name:"alternate_email",size:Fa.width?Number(Fa.width):14,className:Fa.className}),label:"Mentions",onClick:Aa});'
+    attach_replacement = (
+        'Ma.push({icon:Fa=>A.createElement(W,{name:"attach_file",size:Fa.width?Number(Fa.width):14,className:Fa.className}),'
+        'label:"File",onClick:()=>{window.__agAttach&&window.__agAttach.pickFiles(Ea)}});'
+        'Ma.push({icon:Fa=>A.createElement("svg",{width:Fa.width||14,height:Fa.height||14,viewBox:"0 0 24 24",fill:"currentColor",className:Fa.className},'
+        'A.createElement("path",{d:"M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85a.637.637 0 0 0-.83.22l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67a.643.643 0 0 0-.87-.2c-.28.18-.37.54-.22.83L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"})),'
+        'label:"Application",onClick:()=>{window.__agAttach&&window.__agAttach.pickApp(Ea)}});'
+        + attach_target
+    )
+    if attach_target in content:
+        content = content.replace(attach_target, attach_replacement, 1)
+        print("[web-patch] Add Context menu: File and Application attachments injected")
+    else:
+        print("[web-patch] Add Context menu target not found, skipping attachments", file=sys.stderr)
+
     with open(file_path, "w", encoding="utf-8") as f:
         f.write(content)
 

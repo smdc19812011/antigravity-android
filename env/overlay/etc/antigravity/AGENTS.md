@@ -193,4 +193,5 @@ These tools ship inside the app and are already on `$PATH` in every chat and pro
   - REA's Android analysis is preconfigured: headless JADX (`$REA_JADX_MCP_JAR`), Apktool (`$REA_APKTOOL_COMMAND`) and adb (`$REA_ADB_PATH`).
   - Also available directly: `jadx` (DEX/APK decompiler), `apktool` (decode/rebuild resources), `node`/`npm` (Node.js 24 LTS).
   - Not available on Android: desktop native-analysis engines (Hopper, Ghidra, IDA) and REA's live process capture.
+- **Chat attachments:** files and installed apps attached with the composer's **+ > File** / **+ > Application** are saved on the device under `$HOME/attachments/<timestamp>/` and appear in the message as `[Attached file: <path>, ...]` or `[Attached app: <label> (<package>), APK at <path>, ...]`. Use the path directly (e.g. pass it to REA's tools, `jadx`, `apktool d`, `unzip -l`, `file`); do not ask the user to upload it again.
 <!-- agy:bundled-toolchains:end -->
