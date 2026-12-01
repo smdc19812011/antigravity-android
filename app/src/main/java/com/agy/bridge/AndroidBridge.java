@@ -95,8 +95,8 @@ public final class AndroidBridge {
         }
     }
 
-    // --- Chat attachments ("+" > File / Application), top-level document only ---
-    // Picked files and app APKs are copied into files/attachments/ so the agent
+    // --- Chat attachments ("+" > File), top-level document only ---
+    // Picked files are copied into files/attachments/ so the agent
     // and its tools (REA, JADX, Apktool, terminal) can open them by path.
     // Results arrive asynchronously via window.__agOnAttachments(json).
 
@@ -111,25 +111,6 @@ public final class AndroidBridge {
                 act.launchAttachmentPicker();
             }
         });
-    }
-
-    @JavascriptInterface
-    public String listInstalledApps(String token, boolean includeSystem) {
-        if (!matchesNativeBridgeToken(token)) return "{\"ok\":false,\"error\":\"forbidden\"}";
-        return com.agy.attach.AttachmentManager.listApps(appContext, includeSystem);
-    }
-
-    @JavascriptInterface
-    public void attachInstalledApp(String token, final String packageName) {
-        if (!matchesNativeBridgeToken(token)) return;
-        final MainActivity act = activityRef != null ? activityRef.get() : MainActivity.activeActivity;
-        if (act == null) return;
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                act.deliverAttachments(com.agy.attach.AttachmentManager.copyApp(appContext, packageName));
-            }
-        }, "AttachAppWorker").start();
     }
 
     @JavascriptInterface
