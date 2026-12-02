@@ -299,6 +299,54 @@ function interceptProjectRpc(path, bodyData) {
   return null;
 }
 
+// --- Custom Instructions (Settings > Custom Instructions) ---------------------
+// Appended to the agent's system prompt on every SendUserCascadeMessage via the
+// planner's promptSectionCustomizationConfig (Connect JSON body). The same text
+// is mirrored into ~/.gemini/config/AGENTS.md natively (CustomInstructions.java).
+var CUSTOM_INSTRUCTIONS_TITLE = 'User custom instructions';
+
+function customInstructionsText() {
+  try {
+    var A = global.Android;
+    if (A && typeof A.getCustomInstructions === 'function') {
+      return String(A.getCustomInstructions(global.__AG_NATIVE_BRIDGE_TOKEN__ || '') || '');
+    }
+  } catch (_) {}
+  try { return (global.localStorage && global.localStorage.getItem('ag_custom_instructions')) || ''; } catch (_) {}
+  return '';
+}
+
+// Absolute core URLs (the page is based at https://127.0.0.1:<port>/) skip the
+// file:// rewrite above but still need the injection.
+function anyRpcPath(url) {
+  if (!url) return null;
+  var s = String(url);
+  var at = s.indexOf('/exa.');
+  return at < 0 ? null : s.slice(at + 1).replace(/[?#].*$/, '');
+}
+
+function withCustomInstructions(path, body) {
+  if (!path || path.indexOf('SendUserCascadeMessage') === -1 || body == null) return body;
+  var text = customInstructionsText().trim();
+  if (!text) return body;
+  var raw;
+  if (typeof body === 'string') raw = body;
+  else if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) raw = new TextDecoder().decode(body);
+  else return body;
+  var req;
+  try { req = JSON.parse(raw); } catch (_) { return body; }   // binary proto: leave untouched
+  if (!req || typeof req !== 'object') return body;
+  var cc = req.cascadeConfig || (req.cascadeConfig = {});
+  var pc = cc.plannerConfig || (cc.plannerConfig = {});
+  var ps = pc.promptSectionCustomizationConfig || (pc.promptSectionCustomizationConfig = {});
+  var list = Array.isArray(ps.appendPromptSections) ? ps.appendPromptSections : (ps.appendPromptSections = []);
+  for (var i = 0; i < list.length; i++) {
+    if (list[i] && list[i].title === CUSTOM_INSTRUCTIONS_TITLE) return JSON.stringify(req);
+  }
+  list.push({ title: CUSTOM_INSTRUCTIONS_TITLE, content: text });
+  return JSON.stringify(req);
+}
+
 function installFetchRewrite() {
   if (global.__AG_FETCH_REWRITE__ || typeof global.fetch !== 'function') return;
   var origFetch = global.fetch.bind(global);
@@ -348,7 +396,7 @@ function installFetchRewrite() {
               var nextOpts = {
                 method: reqMethod,
                 headers: reqHeaders,
-                body: bodyData,
+                body: withCustomInstructions(rpath, bodyData),
                 credentials: 'omit'
               };
               return fetchWithStartupRetry(targetUrl, nextOpts, 30);
@@ -375,8 +423,19 @@ function installFetchRewrite() {
             }
           }
           next.headers = headers;
+          if (next.body !== undefined) next.body = withCustomInstructions(path, next.body);
 
           return fetchWithStartupRetry(url, next, 30);
+        }
+        // Absolute core URL: no rewrite, only the custom-instructions injection.
+        var absPath = anyRpcPath(resource);
+        if (absPath && absPath.indexOf('SendUserCascadeMessage') !== -1 && init && init.body !== undefined) {
+          var injected = {};
+          for (var k2 in init) {
+            if (Object.prototype.hasOwnProperty.call(init, k2)) injected[k2] = init[k2];
+          }
+          injected.body = withCustomInstructions(absPath, init.body);
+          return origFetch(resource, injected);
         }
       }
     } catch (e) { warn('fetch rewrite', e); }

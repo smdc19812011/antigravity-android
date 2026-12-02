@@ -100,6 +100,22 @@ public final class AndroidBridge {
     // and its tools (REA, JADX, Apktool, terminal) can open them by path.
     // Results arrive asynchronously via window.__agOnAttachments(json).
 
+    // --- Custom Instructions (Settings > Custom Instructions), top-level document only ---
+    // Appended to the agent's system prompt on every message by the web layer and
+    // mirrored into ~/.gemini/config/AGENTS.md (see CustomInstructions).
+
+    @JavascriptInterface
+    public String getCustomInstructions(String token) {
+        if (!matchesNativeBridgeToken(token)) return "";
+        return com.agy.runtime.CustomInstructions.get(appContext);
+    }
+
+    @JavascriptInterface
+    public boolean setCustomInstructions(String token, String text) {
+        if (!matchesNativeBridgeToken(token)) return false;
+        return com.agy.runtime.CustomInstructions.set(appContext, text);
+    }
+
     @JavascriptInterface
     public void pickAttachments(String token) {
         if (!matchesNativeBridgeToken(token)) return;
