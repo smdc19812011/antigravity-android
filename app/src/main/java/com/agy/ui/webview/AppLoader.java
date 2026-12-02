@@ -45,7 +45,36 @@ public final class AppLoader {
         }
         String origin = "https://127.0.0.1:" + port + "/";
         String historyUrl = origin + "?hostTheme=" + hostTheme;
-        webView.loadDataWithBaseURL(origin, AppHtmlInjector.inject(html, bridge, theme),
-                "text/html", "UTF-8", historyUrl);
+        String page = withAssetVersion(AppHtmlInjector.inject(html, bridge, theme), assetVersion(context));
+        webView.loadDataWithBaseURL(origin, page, "text/html", "UTF-8", historyUrl);
+    }
+
+    /** Changes on every APK install/update, so the WebView never reuses old UI scripts. */
+    static String assetVersion(Context context) {
+        try {
+            return Long.toString(context.getPackageManager()
+                    .getPackageInfo(context.getPackageName(), 0).lastUpdateTime, 36);
+        } catch (Exception e) {
+            return Long.toString(System.currentTimeMillis() / 86400000L, 36);
+        }
+    }
+
+    /**
+     * Appends ?v=&lt;version&gt; to the page's local script/stylesheet URLs. The page is
+     * rebuilt from the APK each launch, but its scripts load by URL from the core
+     * origin, where the WebView HTTP cache could otherwise serve a previous build's
+     * main.js after an app update (e.g. new settings items not showing up).
+     */
+    static String withAssetVersion(String html, String version) {
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("(\\s(?:src|href)=\")(\\./[^\"?#]+\\.(?:js|css))(\")")
+                .matcher(html);
+        StringBuffer out = new StringBuffer();
+        while (m.find()) {
+            m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(
+                    m.group(1) + m.group(2) + "?v=" + version + m.group(3)));
+        }
+        m.appendTail(out);
+        return out.toString();
     }
 }
