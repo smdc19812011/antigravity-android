@@ -286,11 +286,29 @@ function wrapAgentStateStreamResponse(resp, bodyData) {
   });
 }
 
+// Custom Instructions (Settings > Custom Instructions): the user's standing
+// preferences, read from the native bridge. Neutral framing; they shape style,
+// tone, language, format and workflow. Also mirrored into AGENTS.md natively.
+function customInstructionsText() {
+  try {
+    var A = global.Android;
+    if (A && typeof A.getCustomInstructions === 'function') {
+      return String(A.getCustomInstructions(global.__AG_NATIVE_BRIDGE_TOKEN__ || '') || '').trim();
+    }
+  } catch (_) {}
+  try { return ((global.localStorage && global.localStorage.getItem('ag_custom_instructions')) || '').trim(); } catch (_) {}
+  return '';
+}
+
 function runCustomModelTurn(origFetch, cascadeId, userText, modelLabel, baseUrl) {
   var state = _customChatState[cascadeId];
   if (!state) {
     state = { steps: [], messages: [] };
     _customChatState[cascadeId] = state;
+  }
+  if (state.messages.length === 0) {
+    var ci = customInstructionsText();
+    if (ci) state.messages.push({ role: 'system', content: ci });
   }
   state.messages.push({ role: 'user', content: userText });
   var userStep = {
