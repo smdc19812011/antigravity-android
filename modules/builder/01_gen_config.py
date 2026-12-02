@@ -97,11 +97,17 @@ def main():
     content = re.sub(r'android:versionName="[^"]+"', f'android:versionName="{app_version_name}"', content)
     content = re.sub(r'android:versionCode="[^"]+"', f'android:versionCode="{app_version_code}"', content)
 
+    # Rebrand the manifest package to the configured applicationId when it differs
+    # from the source package (dev builds, or forks like open-gravity). The R class
+    # stays com.agy via aapt --custom-package (see 02_r_java.sh), so Java is
+    # unaffected; only the installed package identity changes (installs alongside).
+    if app_id != "com.agy":
+        content = content.replace('package="com.agy"', f'package="{app_id}"')
+        content = content.replace('com.agy.permission.INTERNAL_BROADCAST', f'{app_id}.permission.INTERNAL_BROADCAST')
+        print(f"[*] Configured manifest package: {app_id}")
     if is_dev:
-        content = content.replace('package="com.agy"', 'package="com.agy.dev"')
-        content = content.replace('com.agy.permission.INTERNAL_BROADCAST', 'com.agy.dev.permission.INTERNAL_BROADCAST')
         content = content.replace('<application', '<application android:debuggable="true"')
-        print(f"[*] Configured DEV manifest: package=com.agy.dev, debuggable=true")
+        print(f"[*] DEV manifest: debuggable=true")
 
     with open(target_manifest, "w", encoding="utf-8") as f:
         f.write(content)

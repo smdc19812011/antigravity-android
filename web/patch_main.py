@@ -517,6 +517,20 @@ def patch_main(file_path):
         content = content.replace(send_msg_target, send_msg_replacement, 1)
         print("[web-patch] sendUserCascadeMessage custom model hook enabled")
 
+    # 9. open-gravity: skip the Google sign-in screen. AUTH_SUCCESS is a
+    #    machine-level transition (-> ".success"/signedIn), so sending it right
+    #    after the auth actor starts advances past login. The engine is driven by
+    #    user-configured OpenAI-compatible endpoints, not Google auth. Wrapped so a
+    #    future machine change can never crash startup.
+    login_skip_target = "this._authActor.start();"
+    login_skip_replacement = ("this._authActor.start();"
+        "try{this._authActor.send({type:\"AUTH_SUCCESS\",tokenInfo:{accessToken:\"\"},scopes:[],isGcpTos:false});}catch(_e){}")
+    if login_skip_target in content:
+        content = content.replace(login_skip_target, login_skip_replacement, 1)
+        print("[web-patch] open-gravity: auto sign-in (skip Google login screen) enabled")
+    else:
+        print("[web-patch] open-gravity: auth actor start target not found", file=sys.stderr)
+
     with open(file_path, "w", encoding="utf-8") as f:
         f.write(content)
 
