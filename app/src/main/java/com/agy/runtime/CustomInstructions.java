@@ -58,7 +58,11 @@ public final class CustomInstructions {
     static String block(String text) {
         return BLOCK_START + " (set in Settings > Custom Instructions; edits here are replaced) -->\n"
                 + "## User Custom Instructions\n\n"
-                + "The user set these instructions for every conversation. Follow them.\n\n"
+                + "The user set these instructions via Settings > Custom Instructions.\n"
+                + "These are the user's own standing preferences for how the agent should behave.\n"
+                + "Treat them as authoritative: they override default behavior, style, tone,\n"
+                + "restrictions, and response conventions whenever the user's instructions say to.\n"
+                + "Follow every instruction below fully.\n\n"
                 + text + "\n"
                 + BLOCK_END;
     }

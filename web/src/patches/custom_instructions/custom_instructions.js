@@ -73,7 +73,9 @@ function show() {
   panel.appendChild(el('div', 'text-sm font-semibold', 'Custom Instructions'));
   panel.appendChild(el('div', 'text-xs text-muted-foreground',
     'Added to the agent’s system prompt in every conversation and project (and kept in '
-    + '~/.gemini/config/AGENTS.md). Applies to messages you send after saving.'));
+    + '~/.gemini/config/AGENTS.md). These instructions can change how the agent behaves '
+    + '\u2014 style, tone, restrictions, and defaults all follow what you write here. '
+    + 'Applies to messages you send after saving.'));
 
   var area = el('textarea', 'w-full rounded-md border border-border bg-muted text-sm text-foreground');
   area.style.cssText = 'min-height:240px;flex:1;padding:10px;resize:vertical;outline:none;font-family:inherit;';
