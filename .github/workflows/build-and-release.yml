@@ -177,20 +177,20 @@ jobs:
           echo "### Bundled toolchains" >> "$GITHUB_STEP_SUMMARY"
           sed 's/^/- /' env/toolchains/dist/toolchains-contents.txt >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Build Standard Release APK (dist/antigravity.apk)
+      - name: Build Standard Release APK (dist/open-gravity.apk)
         run: |
-          bash build.sh
+          CUSTOM_PREFIX=open-gravity bash build.sh
 
-      - name: Build Region Bypass Release APK (dist/antigravity-region-bypass.apk)
+      - name: Build Region Bypass Release APK (dist/open-gravity-region-bypass.apk)
         run: |
-          bash build.sh --region-bypass
+          CUSTOM_PREFIX=open-gravity bash build.sh --region-bypass
 
       - name: Compute Cryptographic Checksums
         run: |
           cd dist
-          sha256sum antigravity.apk antigravity-region-bypass.apk > SHA256SUMS.txt
-          sha256sum antigravity.apk > antigravity.apk.sha256
-          sha256sum antigravity-region-bypass.apk > antigravity-region-bypass.apk.sha256
+          sha256sum open-gravity.apk open-gravity-region-bypass.apk > SHA256SUMS.txt
+          sha256sum open-gravity.apk > open-gravity.apk.sha256
+          sha256sum open-gravity-region-bypass.apk > open-gravity-region-bypass.apk.sha256
           cat SHA256SUMS.txt
 
       # Separate artifacts so the standard and region-bypass editions download
@@ -201,8 +201,8 @@ jobs:
           name: open-gravity-standard
           if-no-files-found: error
           path: |
-            dist/antigravity.apk
-            dist/antigravity.apk.sha256
+            dist/open-gravity.apk
+            dist/open-gravity.apk.sha256
 
       - name: Upload Region Bypass APK Artifact
         uses: actions/upload-artifact@v4
@@ -210,8 +210,8 @@ jobs:
           name: open-gravity-region-bypass
           if-no-files-found: error
           path: |
-            dist/antigravity-region-bypass.apk
-            dist/antigravity-region-bypass.apk.sha256
+            dist/open-gravity-region-bypass.apk
+            dist/open-gravity-region-bypass.apk.sha256
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -223,8 +223,8 @@ jobs:
           prerelease: ${{ github.event.inputs.prerelease || false }}
           make_latest: true
           files: |
-            dist/antigravity.apk
-            dist/antigravity-region-bypass.apk
+            dist/open-gravity.apk
+            dist/open-gravity-region-bypass.apk
             dist/SHA256SUMS.txt
           body: |
             <div align="center">
@@ -238,8 +238,8 @@ jobs:
 
             | Package | Description |
             | :--- | :--- |
-            | **`antigravity.apk`** | Standard production release with native bionic engine (com.agy, port 45157) |
-            | **`antigravity-region-bypass.apk`** | Region bypass edition with account eligibility check bypass (com.agy, port 45157) |
+            | **`open-gravity.apk`** | Open-Gravity standard edition (com.opengravity, OpenAI-compatible, no Google login) |
+            | **`open-gravity-region-bypass.apk`** | Open-Gravity region-bypass edition (com.opengravity) |
             | **`SHA256SUMS.txt`** | Cryptographic checksums for package integrity verification |
 
             ---
