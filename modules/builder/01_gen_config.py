@@ -51,7 +51,12 @@ def main():
     target_sdk = env.get("TARGET_SDK", "28")
     is_debug = "true" if is_dev else "false"
 
-    pkg_dir = os.path.join(build_dir, "gen", *pkg_base.split("."))
+    # BuildConfig and R are always in com.agy (the Java source package), regardless
+    # of the applicationId, so sources that import com.agy.BuildConfig / com.agy.R
+    # compile for any package (dev, open-gravity, ...). R uses aapt --custom-package
+    # com.agy (02_r_java.sh); BuildConfig is pinned here.
+    src_pkg = "com.agy"
+    pkg_dir = os.path.join(build_dir, "gen", *src_pkg.split("."))
     res_values_dir = os.path.join(build_dir, "res", "values")
     os.makedirs(pkg_dir, exist_ok=True)
     os.makedirs(res_values_dir, exist_ok=True)
@@ -59,7 +64,7 @@ def main():
     # 1. BuildConfig.java (always in com.agy package for source compatibility)
     build_config_path = os.path.join(pkg_dir, "BuildConfig.java")
     with open(build_config_path, "w", encoding="utf-8") as f:
-        f.write("package %s;\n\n" % pkg_base)
+        f.write("package %s;\n\n" % src_pkg)
         f.write("public final class BuildConfig {\n")
         f.write("    private BuildConfig() {}\n\n")
         f.write("    public static final String APPLICATION_ID = %s;\n" % java_string(app_id))
