@@ -24,8 +24,8 @@ export DEV_MODE=0
 export NO_BYPASS="${NO_BYPASS:-1}"
 if [ "${REGION_BYPASS:-0}" = "1" ] || [ "${BYPASS:-0}" = "1" ]; then export NO_BYPASS=0; fi
 if [ "${SKIP_GATES:-0}" = "1" ]; then export NO_BYPASS=1; fi
-export CUSTOM_PREFIX=""
-export CUSTOM_OUT=""
+export CUSTOM_PREFIX="${CUSTOM_PREFIX:-}"
+export CUSTOM_OUT="${CUSTOM_OUT:-}"
 
 while [ $# -gt 0 ]; do
     case "$1" in
