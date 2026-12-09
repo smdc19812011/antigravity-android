@@ -1,6 +1,7 @@
 /**
  * core/theme-picker-bridge.js - mounts a "Color Theme" section inside
- * Settings -> Application (#agy-application-settings-anchor).
+ * Settings -> Appearance (#agy-appearance-settings-anchor), next to the native
+ * Theme (light/dark) control.
  *
  * The theme engine itself lives in boot/theme-bootstrap.js, which injects the
  * palette CSS, runs the Matrix edge-rain canvas, persists the choice to
@@ -49,7 +50,7 @@ function agMarkActiveSwatch(grid, activeId) {
 
 function renderSettingsThemePickerSection() {
   if (typeof document === 'undefined') return;
-  var container = document.getElementById('agy-application-settings-anchor');
+  var container = document.getElementById('agy-appearance-settings-anchor');
   if (!container) return;
 
   var sec = document.getElementById('agy-settings-theme-picker-section');

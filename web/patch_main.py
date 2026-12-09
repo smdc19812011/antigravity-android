@@ -154,6 +154,29 @@ def apply_custom_models_unlock_patch(content):
     return content
 
 
+def apply_appearance_anchor_patch(content):
+    """Inject a mount anchor into Settings -> Appearance.
+
+    Mirrors the Application-tab anchor: an empty <div id="agy-appearance-
+    settings-anchor"> placed before the native Appearance screen, so the web
+    bridge can mount the Color Theme picker under Appearance (next to the
+    native Theme/light-dark control) rather than under Application.
+
+    Idempotent: safe to call on a fresh or already-patched bundle.
+    """
+    old = ('F.createElement(BT,{title:"Appearance",description:"Configure the agent\'s visual theme and display preferences."},'
+           'F.createElement(aU,{screen:"Appearance"})')
+    new = ('F.createElement(BT,{title:"Appearance",description:"Configure the agent\'s visual theme and display preferences."},'
+           'F.createElement("div",{id:"agy-appearance-settings-anchor",className:"flex flex-col gap-8 w-full"}),'
+           'F.createElement(aU,{screen:"Appearance"})')
+    if "agy-appearance-settings-anchor" in content:
+        return content  # already injected
+    if content.count(old) == 1:
+        print("  [OK] appearance_settings_anchor")
+        return content.replace(old, new, 1)
+    return content
+
+
 def apply_gemini_api_key_patch(content):
     content = must_replace(
         content,
@@ -191,14 +214,15 @@ def patch_main(file_path):
         and 'geminiApiKeys:{feature:{enabled:!0}' in content
         and "window.Android.relaunchApp" in content
     ):
-        # Yhoanes patches are present. The custom-models unlock is our own,
-        # later addition, so apply it here too (idempotently) rather than
-        # re-running the whole pipeline against an already-patched bundle.
-        unlocked = apply_custom_models_unlock_patch(content)
-        if unlocked != content:
+        # Yhoanes patches are present. Our own later additions (custom-models
+        # unlock, Appearance anchor) are applied here too (idempotently) rather
+        # than re-running the whole pipeline against an already-patched bundle.
+        patched = apply_custom_models_unlock_patch(content)
+        patched = apply_appearance_anchor_patch(patched)
+        if patched != content:
             with open(file_path, "w", encoding="utf-8", newline="\n") as f:
-                f.write(unlocked)
-            print("[web-patch-2.39.0] main.js already patched; applied custom-models unlock")
+                f.write(patched)
+            print("[web-patch-2.39.0] main.js already patched; applied custom-models unlock + appearance anchor")
         else:
             print("[web-patch-2.39.0] main.js already patched (v2.39.0 Android UI + Application Tab + Smart Marketplace V3 + RootEB)")
         return True
@@ -561,6 +585,7 @@ def patch_main(file_path):
     content = apply_lexical_composer_bidi_patch(content)
     content = apply_gemini_api_key_patch(content)
     content = apply_custom_models_unlock_patch(content)
+    content = apply_appearance_anchor_patch(content)
 
     assert "Desktop Mode" not in content, "Desktop Mode must not be present in Android main.js"
 
