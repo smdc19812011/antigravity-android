@@ -43,15 +43,13 @@ jobs:
 
       - name: Build Standard APK (dist/antigravity.apk)
         run: |
+          # phase 00-dev.sh names the output per edition (dist/antigravity.apk).
           bash build.sh
-          # build.sh emits dist/agy.apk for every edition; name it per-edition.
-          mv dist/agy.apk dist/antigravity.apk
           ls -lh dist/antigravity.apk
 
       - name: Build Region-Bypass APK (dist/antigravity-bypass.apk)
         run: |
           bash build.sh --region-bypass
-          mv dist/agy.apk dist/antigravity-bypass.apk
           ls -lh dist/antigravity-bypass.apk
 
       - name: Checksums
