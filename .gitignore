@@ -48,3 +48,9 @@ tools/uber-apk-signer.jar
 # Scratch temporary work
 scratch/
 env/rust/agy-box/target/
+
+# Generated toolchains layer (built in CI; packages.txt stays tracked)
+env/toolchains/toolchains.tar.gz
+env/toolchains/toolchains.sha256
+env/toolchains/toolchains-contents.txt
+env/toolchains/*.tmp

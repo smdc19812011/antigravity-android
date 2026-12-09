@@ -69,4 +69,33 @@ if [ -n "$ENV_ROOT" ]; then
             || die "invariant failed: assets/env/$_tree != $ENV_ROOT/$_tree"
     done
     log "  invariant ok: assets/env == $ENV_ROOT (pkg, overlay, bootstrap.tar.gz=gzip)"
+
+    # Optional "toolchains" layer (Android SDK tools, JDK, Kotlin, Node.js),
+    # built by env/scripts/build_toolchains.py into env/toolchains/. Shipped as
+    # its own asset tree; absent in builds that did not run the builder, in which
+    # case ToolchainInstaller no-ops at runtime.
+    TC_SRC=""
+    for _cand in "$ENV_ROOT/toolchains" "$ENV_DIR/toolchains"; do
+        if [ -f "$_cand/toolchains.tar.gz" ] && [ -f "$_cand/toolchains.sha256" ]; then
+            TC_SRC="$_cand"
+            break
+        fi
+    done
+    if [ -n "$TC_SRC" ]; then
+        log "  toolchains: source $TC_SRC"
+        file -b "$TC_SRC/toolchains.tar.gz" | grep -q '^gzip compressed' \
+            || die "toolchains tarball is not gzip: $TC_SRC/toolchains.tar.gz"
+        gzip -t "$TC_SRC/toolchains.tar.gz" \
+            || die "toolchains tarball gzip integrity failed: $TC_SRC/toolchains.tar.gz"
+        _tc_want="$(tr -d '[:space:]' < "$TC_SRC/toolchains.sha256")"
+        _tc_have="$(sha256sum "$TC_SRC/toolchains.tar.gz" | cut -d' ' -f1)"
+        [ "$_tc_want" = "$_tc_have" ] \
+            || die "toolchains sha256 mismatch: recorded $_tc_want != actual $_tc_have"
+        mkdir -p "$ENV_ASSETS/toolchains"
+        cp -f "$TC_SRC/toolchains.tar.gz" "$ENV_ASSETS/toolchains/toolchains.tar.gz"
+        cp -f "$TC_SRC/toolchains.sha256" "$ENV_ASSETS/toolchains/toolchains.sha256"
+        log "  toolchains staged: assets/env/toolchains (sha256=$_tc_have)"
+    else
+        log "  toolchains: absent, skipped (build without bundled toolchains)"
+    fi
 fi

@@ -41,6 +41,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y aapt zipalign apksigner zip unzip file
 
+      - name: Build bundled toolchains layer (Android SDK + JDK21 + Kotlin + Node.js)
+        run: |
+          # Downloads the Termux aarch64 package closure and bakes it into
+          # env/toolchains/toolchains.tar.gz, which 05b-env.sh stages into
+          # assets/env/toolchains/ for BOTH editions. RE tooling is omitted
+          # (the base ships Ghidra). Self-contained: reuses the committed
+          # tools/android.jar (API 33) for the on-device SDK platform layout.
+          python3 env/scripts/build_toolchains.py \
+            --out env/toolchains \
+            --android-jar tools/android.jar \
+            --android-api 33
+          ls -lh env/toolchains/toolchains.tar.gz env/toolchains/toolchains.sha256
+          cat env/toolchains/toolchains-contents.txt
+
       - name: Build Standard APK (dist/antigravity.apk)
         run: |
           # phase 00-dev.sh names the output per edition (dist/antigravity.apk).

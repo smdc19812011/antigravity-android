@@ -67,6 +67,10 @@ public final class EnvInstaller {
                 PkgInstaller.install(assets, prefix);
                 OverlayCopier.overlay(assets, EnvPaths.ASSET_OVERLAY, prefix);
                 BusInstaller.install(assets, prefix);
+                // Refresh the bundled toolchains layer (applied only when its
+                // checksum changed, i.e. on app updates) before the rewriters so
+                // any new toolchain shebangs/prefixes are repointed too.
+                ToolchainInstaller.install(assets, prefix);
                 TermuxShebangRewriter.rewrite(prefix);
                 TermuxPrefixRewriter.rewrite(prefix);
                 FileModeUtil.recursiveSetExec(new File(prefix, "bin"));
@@ -99,6 +103,10 @@ public final class EnvInstaller {
         OverlayCopier.overlay(assets, EnvPaths.ASSET_OVERLAY, prefix);
         PkgInstaller.install(assets, prefix);
         BusInstaller.install(assets, prefix);
+        // Apply the bundled toolchains layer (Android SDK tools, JDK, Kotlin,
+        // Node.js) before the termux rewriters so its shebangs/symlinks and
+        // absolute prefixes are repointed at our prefix along with everything else.
+        ToolchainInstaller.install(assets, prefix);
         // Repoint termux shebangs/symlinks before anything (shell bridges, user
         // tools) can exec from the prefix. Runs once per extraction (install is
         // marker-guarded); idempotent if run again.
