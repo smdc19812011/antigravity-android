@@ -32,7 +32,10 @@ REPL_VOICE_RELAY = b"\x1f\x20\x03\xd5" * 3
 _VOICE_ALLOWED_PRE = rb"(?<=\xe3[\x2b\x33]\x00\xf9)"
 _VOICE_ALLOWED_TAIL = rb"\xe0\x03\x40\xb2\xfd\x83\x5f\xf8\xfe\x07[\x43\x44]\xf8\xc0\x03\x5f\xd6"
 SIG_VOICE_ALLOWED = re.compile(
-    _VOICE_ALLOWED_PRE + rb"\x64\x00\x00\xb4\x05[\x60\x6c\x80\x84\x9c\xa8\xac\xd8]\x42\xf9\xa5\x00\x00\xb5" + _VOICE_ALLOWED_TAIL,
+    # The varying byte is the imm12 low field of `ldr x5,[x0,#imm]`. v2.39's
+    # isVoiceAllowedIn moved the gate field to #1496, encoding byte 0xec; keep
+    # the earlier offsets for backward compatibility with the v2.38 engine.
+    _VOICE_ALLOWED_PRE + rb"\x64\x00\x00\xb4\x05[\x60\x6c\x80\x84\x9c\xa8\xac\xd8\xec]\x42\xf9\xa5\x00\x00\xb5" + _VOICE_ALLOWED_TAIL,
     re.S,
 )
 PATCHED_VOICE_ALLOWED = re.compile(_VOICE_ALLOWED_PRE + rb"(\x1f\x20\x03\xd5){3}" + _VOICE_ALLOWED_TAIL, re.S)
