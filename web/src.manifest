@@ -27,6 +27,7 @@ src/core/ws-resume.js
 src/core/updater-bridge.js
 src/core/backup-bridge.js
 src/core/custom-instructions-bridge.js
+src/core/theme-picker-bridge.js
 src/core/toolbar-prefs-bridge.js
 src/core/power-bridge.js
 src/core/public-api.js
