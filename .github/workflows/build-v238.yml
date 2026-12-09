@@ -4,7 +4,7 @@ name: Build Antigravity v2.38 (Yhoanes base)
 # web base, which exposes the Orchestrator/Executor models). Distributed under
 # that project's Non-Commercial & Mandatory-Attribution license: LICENSE and
 # NOTICE are kept intact and Yhoanes is credited. Signed with this repo's
-# debug keystore so it updates an existing com.agy install in place.
+# committed debug keystore so it updates an existing com.agy install in place.
 
 on:
   workflow_dispatch:
@@ -16,8 +16,13 @@ permissions:
 
 jobs:
   build:
-    name: Build v2.38 APK
+    name: Build v2.38 APKs
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE: ${{ github.workspace }}/tools/debug.keystore
+      KEY_ALIAS: androiddebugkey
+      KEY_PASS: android
+      STORE_PASS: android
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,27 +40,37 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y aapt zipalign apksigner zip unzip file
 
-      - name: Build APK (signed with repo keystore)
-        env:
-          KEYSTORE: ${{ github.workspace }}/tools/debug.keystore
-          KEY_ALIAS: androiddebugkey
-          KEY_PASS: android
-          STORE_PASS: android
+      - name: Build Standard APK (dist/antigravity.apk)
         run: |
           bash build.sh
-          ls -lh dist/agy.apk
+          ls -lh dist/antigravity.apk
+
+      - name: Build Region-Bypass APK (dist/antigravity-bypass.apk)
+        run: |
+          bash build.sh --region-bypass
+          ls -lh dist/antigravity-bypass.apk
 
       - name: Checksums
         run: |
           cd dist
-          sha256sum agy.apk > agy.apk.sha256
-          cat agy.apk.sha256
+          sha256sum antigravity.apk > antigravity.apk.sha256
+          sha256sum antigravity-bypass.apk > antigravity-bypass.apk.sha256
+          cat antigravity.apk.sha256 antigravity-bypass.apk.sha256
 
-      - name: Upload APK
+      - name: Upload Standard APK
         uses: actions/upload-artifact@v4
         with:
-          name: antigravity-2.38
+          name: antigravity-2.38-standard
           if-no-files-found: error
           path: |
-            dist/agy.apk
-            dist/agy.apk.sha256
+            dist/antigravity.apk
+            dist/antigravity.apk.sha256
+
+      - name: Upload Region-Bypass APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: antigravity-2.38-bypass
+          if-no-files-found: error
+          path: |
+            dist/antigravity-bypass.apk
+            dist/antigravity-bypass.apk.sha256
