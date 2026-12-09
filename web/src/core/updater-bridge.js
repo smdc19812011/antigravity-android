@@ -46,7 +46,7 @@ function setCssIfChanged(el, css) {
 function isOwnedUpdaterNode(node) {
   var cur = node;
   while (cur && cur !== document.body && cur !== document.documentElement) {
-    if (cur.nodeType === 1 && (cur.id === 'agy-mobile-update-pill' || cur.id === 'agy-settings-language-section' || cur.id === 'agy-settings-updates-section' || cur.id === 'agy-settings-backup-section' || cur.id === 'agy-settings-toolbar-section' || cur.id === 'agy-settings-power-section' || cur.id === 'agy-application-settings-anchor')) {
+    if (cur.nodeType === 1 && (cur.id === 'agy-mobile-update-pill' || cur.id === 'agy-settings-language-section' || cur.id === 'agy-settings-updates-section' || cur.id === 'agy-settings-backup-section' || cur.id === 'agy-settings-toolbar-section' || cur.id === 'agy-settings-power-section' || cur.id === 'agy-settings-custom-instructions-section' || cur.id === 'agy-application-settings-anchor')) {
       return true;
     }
     cur = cur.parentNode;
@@ -353,6 +353,9 @@ function scheduleUpdaterDomSync() {
       }
       if (typeof renderSettingsPowerSection === 'function') {
         renderSettingsPowerSection();
+      }
+      if (typeof renderSettingsCustomInstructionsSection === 'function') {
+        renderSettingsCustomInstructionsSection();
       }
     } catch (e) {
       warn('updater.domSync', e);

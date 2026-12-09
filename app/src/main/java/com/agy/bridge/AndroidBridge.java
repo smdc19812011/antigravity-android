@@ -436,4 +436,24 @@ public final class AndroidBridge {
             com.agy.core.CoreServerService.notifyPowerStateChanged();
         }
     }
+
+    @JavascriptInterface
+    public String getCustomInstructions(String authToken) {
+        if (!isAuthorized(authToken)) return "";
+        try {
+            return com.agy.runtime.CustomInstructions.get(appContext);
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    @JavascriptInterface
+    public boolean setCustomInstructions(String authToken, String text) {
+        if (!isAuthorized(authToken)) return false;
+        try {
+            return com.agy.runtime.CustomInstructions.set(appContext, text == null ? "" : text);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
 }

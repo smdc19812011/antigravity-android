@@ -47,6 +47,9 @@ public final class OnboardingSeeder {
                 new File(configDir, "agents").mkdirs();
                 new File(configDir, "sidecars").mkdirs();
                 seedAndroidRuntimeAndConfig(appContext, configDir);
+                // Seeding AGENTS.md above rewrites the whole file, so restore the
+                // user's Custom Instructions managed block if one was set.
+                CustomInstructions.reapply(appContext);
             }
 
             // The project store resolves its projects here; without the
