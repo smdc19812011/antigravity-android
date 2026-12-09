@@ -132,6 +132,28 @@ def apply_lexical_composer_bidi_patch(content):
     )
 
 
+def apply_custom_models_unlock_patch(content):
+    """Unlock the native custom-model ("Add Model") UI.
+
+    Upstream gates custom models to Linux desktop ("Custom models are only
+    supported on Linux machines."), driven by the model-selector context value
+    `supportsCustomModels`. Forcing it true exposes the native Add/Edit Model
+    flow on Android, so users can add OpenAI-compatible / custom providers
+    (base URL + key) in both the standard and region-bypass editions. This only
+    surfaces the upstream feature; it does not add a model shim of our own.
+
+    Idempotent: safe to call on a fresh or already-patched bundle.
+    """
+    old = "supportsCustomModels:a.supportsCustomModels??!1"
+    new = "supportsCustomModels:!0"
+    if new in content and old not in content:
+        return content  # already unlocked
+    if content.count(old) == 1:
+        print("  [OK] custom_models_unlock")
+        return content.replace(old, new, 1)
+    return content
+
+
 def apply_gemini_api_key_patch(content):
     content = must_replace(
         content,
@@ -169,7 +191,16 @@ def patch_main(file_path):
         and 'geminiApiKeys:{feature:{enabled:!0}' in content
         and "window.Android.relaunchApp" in content
     ):
-        print("[web-patch-2.39.0] main.js already patched (v2.39.0 Android UI + Application Tab + Smart Marketplace V3 + RootEB)")
+        # Yhoanes patches are present. The custom-models unlock is our own,
+        # later addition, so apply it here too (idempotently) rather than
+        # re-running the whole pipeline against an already-patched bundle.
+        unlocked = apply_custom_models_unlock_patch(content)
+        if unlocked != content:
+            with open(file_path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(unlocked)
+            print("[web-patch-2.39.0] main.js already patched; applied custom-models unlock")
+        else:
+            print("[web-patch-2.39.0] main.js already patched (v2.39.0 Android UI + Application Tab + Smart Marketplace V3 + RootEB)")
         return True
 
     # 1a. x_() system theme resolver via window.Android.getTheme()
@@ -529,6 +560,7 @@ def patch_main(file_path):
     content = apply_android_sandbox_capability_patch(content)
     content = apply_lexical_composer_bidi_patch(content)
     content = apply_gemini_api_key_patch(content)
+    content = apply_custom_models_unlock_patch(content)
 
     assert "Desktop Mode" not in content, "Desktop Mode must not be present in Android main.js"
 
