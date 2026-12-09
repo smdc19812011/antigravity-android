@@ -1,0 +1,80 @@
+name: Build Antigravity v2.39 (Yhoanes base)
+
+# Derivative of https://github.com/Yhoanes/antigravity-android (v2.39 engine +
+# web base, which exposes the Orchestrator/Executor models and bundles Ghidra
+# 12.1.4 + Craft Anything). Distributed under that project's Non-Commercial &
+# Mandatory-Attribution license: LICENSE and NOTICE are kept intact and Yhoanes
+# is credited. Signed with this repo's committed debug keystore so it updates an
+# existing com.agy install in place.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ v2.39 ]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build v2.39 APKs
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE: ${{ github.workspace }}/tools/debug.keystore
+      KEY_ALIAS: androiddebugkey
+      KEY_PASS: android
+      STORE_PASS: android
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Setup Java JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aapt zipalign apksigner zip unzip file
+
+      - name: Build Standard APK (dist/antigravity.apk)
+        run: |
+          bash build.sh
+          # build.sh emits dist/agy.apk for every edition; name it per-edition.
+          mv dist/agy.apk dist/antigravity.apk
+          ls -lh dist/antigravity.apk
+
+      - name: Build Region-Bypass APK (dist/antigravity-bypass.apk)
+        run: |
+          bash build.sh --region-bypass
+          mv dist/agy.apk dist/antigravity-bypass.apk
+          ls -lh dist/antigravity-bypass.apk
+
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum antigravity.apk > antigravity.apk.sha256
+          sha256sum antigravity-bypass.apk > antigravity-bypass.apk.sha256
+          cat antigravity.apk.sha256 antigravity-bypass.apk.sha256
+
+      - name: Upload Standard APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: antigravity-2.39-standard
+          if-no-files-found: error
+          path: |
+            dist/antigravity.apk
+            dist/antigravity.apk.sha256
+
+      - name: Upload Region-Bypass APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: antigravity-2.39-bypass
+          if-no-files-found: error
+          path: |
+            dist/antigravity-bypass.apk
+            dist/antigravity-bypass.apk.sha256
