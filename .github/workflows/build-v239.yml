@@ -76,3 +76,23 @@ jobs:
           path: |
             dist/antigravity-bypass.apk
             dist/antigravity-bypass.apk.sha256
+
+      - name: Publish Release with direct APK download links
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v2.39-latest"
+          # Recreate the rolling release so the tag points at this commit.
+          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes 2>/dev/null || true
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Antigravity v2.39 (latest build)" \
+            --notes "Auto-published from commit ${GITHUB_SHA}. Standard + region-bypass editions (Yhoanes v2.39 base). Install the region-bypass APK if you are region-locked." \
+            dist/antigravity.apk \
+            dist/antigravity.apk.sha256 \
+            dist/antigravity-bypass.apk \
+            dist/antigravity-bypass.apk.sha256
+          echo "Release published:"
+          echo "  https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/antigravity.apk"
+          echo "  https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/antigravity-bypass.apk"
