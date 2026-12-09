@@ -8,6 +8,8 @@ name: Build Antigravity v2.38 (Yhoanes base)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ v2.38 ]
 
 permissions:
   contents: write
