@@ -1,0 +1,278 @@
+{
+  "core": {
+    "path": "build/staging/language_server",
+    "sha256_final": "af415b081f03d92bcde8dbd362860da0a69e008b5aa2d8372a8da042fc12b630",
+    "sha256_initial": "646e2fd676d9e5d14e4df0491b0e612cb896bde5f7d7a5b3d5163167f2f7e4ba",
+    "size": 227562472,
+    "version": "go1.28-20261102-RC01 cl/1012564305 +298f53e483 X:fieldtrack,boringcrypto,nogolistexportnewformat"
+  },
+  "generated_at": "2026-12-05T04:15:30Z",
+  "groups": [
+    {
+      "changed": 6,
+      "description": "Retarget faccessat2(439)->faccessat(48), fchmodat2(452)->fchmodat(53), and stub pidfd_open(434)/copy_file_range(285)->ENOSYS for Android 7-10 seccomp.",
+      "elves": [
+        {
+          "elf_base": "0x0",
+          "functions": {
+            "google3/third_party/golang/go_sys/unix/unix.Faccessat2": {
+              "entry": "0x6154f50",
+              "mov_offset": "0x6154fa8",
+              "new_count": 0,
+              "old_count": 1,
+              "present": true,
+              "size": 320,
+              "state": "patch"
+            },
+            "google3/third_party/golang/go_sys/unix/unix.PidfdOpen": {
+              "entry": "0x61551a0",
+              "new_count": 0,
+              "old_count": 1,
+              "patch_offsets": [
+                "0x61551b8",
+                "0x61551c4"
+              ],
+              "present": true,
+              "size": 208,
+              "state": "patch"
+            },
+            "internal/syscall/unix.CopyFileRange": {
+              "entry": "0x5ce7f90",
+              "new_count": 0,
+              "old_count": 1,
+              "patch_offsets": [
+                "0x5ce7fb8",
+                "0x5ce7fcc"
+              ],
+              "present": true,
+              "size": 160,
+              "state": "patch"
+            },
+            "internal/syscall/unix.PidFDOpen": {
+              "entry": "0x5ce8300",
+              "new_count": 0,
+              "old_count": 1,
+              "patch_offsets": [
+                "0x5ce8324"
+              ],
+              "present": true,
+              "size": 128,
+              "state": "patch"
+            },
+            "syscall.faccessat2": {
+              "entry": "0x5c95da0",
+              "mov_offset": "0x5c95e14",
+              "new_count": 0,
+              "old_count": 1,
+              "present": true,
+              "size": 320,
+              "state": "patch"
+            },
+            "syscall.fchmodat2": {
+              "entry": "0x5c96010",
+              "mov_offset": "0x5c96084",
+              "new_count": 0,
+              "old_count": 1,
+              "present": true,
+              "size": 320,
+              "state": "patch"
+            }
+          },
+          "is_primary": true,
+          "kind": "go",
+          "pclntab": {
+            "nfunc": 186577,
+            "offset": "0x17ac1e0",
+            "text_base": "0x5bed0c0"
+          },
+          "region_end": "0xb964bec",
+          "text": {
+            "offset": "0x5bed000",
+            "size": "0x3759ed0"
+          }
+        },
+        {
+          "elf_base": "0xb964bec",
+          "is_primary": false,
+          "kind": "elf, no Go pclntab (skipped)",
+          "region_end": "0xd9053e8",
+          "text": {
+            "offset": "0xbb80d8c",
+            "size": "0x2e4c80"
+          }
+        }
+      ],
+      "expected": {
+        "helper_go_elfs": {
+          "faccessat2": 1
+        },
+        "main": {
+          "copy_file_range": 1,
+          "faccessat2": 1,
+          "fchmodat2": 1,
+          "pidfd_open": 1
+        }
+      },
+      "file": "syscalls",
+      "group": "seccomp",
+      "id": "seccomp",
+      "messages": [
+        "go elf @0x0: .text@0x5bed000 rt_text@0x5bed0c0 pclntab@0x17ac1e0 nfunc=186577",
+        "syscall.faccessat2 @0x5c95e14: patched 439 -> 48",
+        "syscall.fchmodat2 @0x5c96084: patched 452 -> 53",
+        "google3/third_party/golang/go_sys/unix/unix.Faccessat2 @0x6154fa8: patched 439 -> 48",
+        "internal/syscall/unix.PidFDOpen @0x5ce8324: patched syscall 434 -> ENOSYS(38)",
+        "internal/syscall/unix.CopyFileRange @0x5ce7fb8,0x5ce7fcc: patched syscall 285 -> ENOSYS(38)",
+        "google3/third_party/golang/go_sys/unix/unix.PidfdOpen @0x61551b8,0x61551c4: patched syscall 434 -> ENOSYS(38)"
+      ],
+      "offsets": {
+        "elf_0x0": {
+          "google3/third_party/golang/go_sys/unix/unix.Faccessat2": "0x6154fa8",
+          "google3/third_party/golang/go_sys/unix/unix.PidfdOpen": [
+            "0x61551b8",
+            "0x61551c4"
+          ],
+          "internal/syscall/unix.CopyFileRange": [
+            "0x5ce7fb8",
+            "0x5ce7fcc"
+          ],
+          "internal/syscall/unix.PidFDOpen": "0x5ce8324",
+          "syscall.faccessat2": "0x5c95e14",
+          "syscall.fchmodat2": "0x5c96084"
+        }
+      },
+      "state": "patched"
+    },
+    {
+      "changed": 1,
+      "description": "Treat missing /proc/sys/user/max_user_namespaces (CONFIG_USER_NS=n on Android) as unavailable in exebox.userNamespacesBlocked.",
+      "expected_counts": {
+        "max_user_namespaces_enoent": 1
+      },
+      "file": "userns",
+      "group": "userns",
+      "id": "userns",
+      "messages": [
+        "patched google3/devtools/ai/sandbox/exebox.userNamespacesBlocked @0x69190f8"
+      ],
+      "observed_counts": {
+        "patched": 0,
+        "raw": 1
+      },
+      "offsets": {
+        "function": "0x69190b0",
+        "patched": [],
+        "raw": [
+          "0x69190f8"
+        ]
+      },
+      "state": "patched"
+    },
+    {
+      "changed": 1,
+      "description": "Relative resolver path; /etc/resolv.conf -> etc//resolv.conf.",
+      "expected_counts": {
+        "clean": 1
+      },
+      "file": "resolv",
+      "group": "resolv",
+      "id": "resolv",
+      "messages": [],
+      "observed_counts": {
+        "clean": 1,
+        "rejected": 0,
+        "replacement": 0
+      },
+      "offsets": {
+        "clean": [
+          "0x50375a9"
+        ],
+        "rejected": [],
+        "replacement": []
+      },
+      "state": "patched"
+    },
+    {
+      "changed": 3,
+      "description": "Preserve LD_PRELOAD SIGILL handler: skip Go rt_sigaction(SIGILL) and keep SIGILL unmasked in runtime.setsig and runtime.rtsigprocmask.",
+      "expected_counts": {
+        "rt_sigaction": 1,
+        "rtsigprocmask": 1,
+        "setsig_mask": 1
+      },
+      "file": "sigill",
+      "group": "sigill",
+      "id": "sigill",
+      "messages": [],
+      "observed_counts": {
+        "rt_sigaction": {
+          "raw": 1,
+          "replacement": 0
+        },
+        "rtsigprocmask": {
+          "raw": 1,
+          "replacement": 0
+        },
+        "setsig_mask": {
+          "raw": 1,
+          "replacement": 0
+        }
+      },
+      "offsets": {
+        "raw": [
+          "0x5c82440"
+        ],
+        "replacement": [],
+        "rtsigprocmask_raw": [
+          "0x5c82410"
+        ],
+        "rtsigprocmask_replacement": [],
+        "setsig_raw": [
+          "0x5c3b090"
+        ],
+        "setsig_replacement": []
+      },
+      "state": "patched"
+    },
+    {
+      "changed": 2,
+      "description": "Ensure ARMv8.0-A preinit compatibility via dynamic .preinit_array resolution.",
+      "expected_counts": {
+        "cpu_feature": 1,
+        "preinit_atomic": 1
+      },
+      "file": "failfast",
+      "group": "failfast",
+      "id": "failfast",
+      "messages": [],
+      "observed_counts": {
+        "cpu_feature": {
+          "raw": 1,
+          "replacement": 0
+        },
+        "preinit_atomic": {
+          "raw": 1,
+          "replacement": 0
+        }
+      },
+      "offsets": {
+        "atomic_raw": [
+          "0x931830c"
+        ],
+        "atomic_replacement": [],
+        "cpu_raw": [
+          "0x92aafd4"
+        ],
+        "cpu_replacement": []
+      },
+      "state": "patched"
+    }
+  ],
+  "mode": {
+    "allow_missing": false,
+    "dry_run": false,
+    "verify": false
+  },
+  "ok": true,
+  "schema": 1
+}
