@@ -101,8 +101,12 @@ public final class StorageLinker {
         }
     }
 
-    /** .../<VOLUME>/Android/data/<pkg>/files -> <VOLUME> */
-    private static File volumeRoot(File appExternalFilesDir) {
+    /**
+     * .../<VOLUME>/Android/data/<pkg>/files -> <VOLUME>. Package-visible so
+     * {@link DocumentTreePaths} can resolve a picked SAF tree back to the same
+     * removable-volume roots this class symlinks under HOME/storage/.
+     */
+    static File volumeRoot(File appExternalFilesDir) {
         File f = appExternalFilesDir;
         for (int i = 0; i < 4 && f != null; i++) {
             f = f.getParentFile();

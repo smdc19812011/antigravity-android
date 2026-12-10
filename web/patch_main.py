@@ -177,6 +177,41 @@ def apply_appearance_anchor_patch(content):
     return content
 
 
+def apply_android_folder_picker_patch(content):
+    """Make "New Project" use the real Android system folder picker.
+
+    Upstream only wires a native "Browse..." folder dialog into the
+    `addWorkspaceFeatures` list (the `"add-folder"` entry) on Electron
+    (`runtimeGating:{host:[Gj.Electron]}`); every other host falls back to
+    the engine's own internal directory browser, which is rooted at the
+    app's private HOME and can't reach user-visible storage (Documents,
+    Download, ...) even once legacy storage access is granted, because that
+    browser also drops symlinks from its listing.
+
+    AppHtmlInjector.java defines `window.__AG_ANDROID_ADD_FOLDER__` (backed
+    by the real Storage Access Framework picker) before this bundle runs.
+    This patch prepends it to the app's own base `addWorkspaceFeatures` list,
+    so `.find(x=>x.id==="add-folder")` picks it up exactly the way the
+    Electron build's native dialog is picked up -- no internal browser logic
+    is touched.
+
+    Idempotent: safe to call on a fresh or already-patched bundle.
+    """
+    old = "addWorkspaceFeatures:{feature:b??[]"
+    new = (
+        "addWorkspaceFeatures:{feature:"
+        "(typeof window!==\"undefined\"&&window.__AG_ANDROID_ADD_FOLDER__?"
+        "[window.__AG_ANDROID_ADD_FOLDER__].concat(Array.isArray(b)?"
+        "b.filter(function(x){return x&&x.id!==\"add-folder\"}):[]):b)??[]"
+    )
+    if new in content:
+        return content  # already patched
+    if content.count(old) == 1:
+        print("  [OK] android_folder_picker")
+        return content.replace(old, new, 1)
+    return content
+
+
 def apply_gemini_api_key_patch(content):
     content = must_replace(
         content,
@@ -219,10 +254,11 @@ def patch_main(file_path):
         # than re-running the whole pipeline against an already-patched bundle.
         patched = apply_custom_models_unlock_patch(content)
         patched = apply_appearance_anchor_patch(patched)
+        patched = apply_android_folder_picker_patch(patched)
         if patched != content:
             with open(file_path, "w", encoding="utf-8", newline="\n") as f:
                 f.write(patched)
-            print("[web-patch-2.39.0] main.js already patched; applied custom-models unlock + appearance anchor")
+            print("[web-patch-2.39.0] main.js already patched; applied custom-models unlock + appearance anchor + folder picker")
         else:
             print("[web-patch-2.39.0] main.js already patched (v2.39.0 Android UI + Application Tab + Smart Marketplace V3 + RootEB)")
         return True
@@ -586,6 +622,7 @@ def patch_main(file_path):
     content = apply_gemini_api_key_patch(content)
     content = apply_custom_models_unlock_patch(content)
     content = apply_appearance_anchor_patch(content)
+    content = apply_android_folder_picker_patch(content)
 
     assert "Desktop Mode" not in content, "Desktop Mode must not be present in Android main.js"
 

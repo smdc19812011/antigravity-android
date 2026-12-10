@@ -56,6 +56,7 @@ public class MainActivity extends Activity
     private static final int REQUEST_AUDIO_PERMISSION = 1003;
     private static final int REQUEST_BACKUP_EXPORT = 1004;
     private static final int REQUEST_BACKUP_RESTORE = 1005;
+    private static final int REQUEST_OS_FOLDER_PICKER = 1006;
     private static final long SPLASH_TIMEOUT_MS = 45000;
     private static final long POLL_INTERVAL_MS = 50;
 
@@ -64,6 +65,7 @@ public class MainActivity extends Activity
     private ValueCallback<Uri[]> filePathCallback;
     private android.webkit.PermissionRequest pendingWebPermissionRequest;
     private String pendingMicJsCallbackId;
+    private String pendingFolderPickCallbackId;
     private boolean startupAudioPermissionRequested = false;
     private boolean notificationPermissionSynced = false;
 
@@ -698,6 +700,22 @@ public class MainActivity extends Activity
                 }
                 com.agy.backup.BackupManager.getInstance(this).promptRestoreConfirmation(this, uri);
             }
+            return;
+        }
+        if (requestCode == REQUEST_OS_FOLDER_PICKER) {
+            String cbId = this.pendingFolderPickCallbackId;
+            this.pendingFolderPickCallbackId = null;
+            String path = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                Uri treeUri = data.getData();
+                try {
+                    getContentResolver().takePersistableUriPermission(treeUri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                } catch (Throwable ignored) {
+                }
+                path = com.agy.runtime.DocumentTreePaths.resolve(getApplicationContext(), treeUri);
+            }
+            resolveFolderPickJsCallback(cbId, path);
         }
     }
 
@@ -734,6 +752,44 @@ public class MainActivity extends Activity
                         "window.__agResolveMicAccess&&window.__agResolveMicAccess("
                                 + org.json.JSONObject.quote(callbackId) + ","
                                 + org.json.JSONObject.quote(status) + ");",
+                        null);
+            } catch (Throwable ignored) {
+            }
+        });
+    }
+
+    /**
+     * Launches the real Android system folder picker (Storage Access
+     * Framework) so "New Project" can reach any user-visible folder
+     * (Documents, Download, an SD card, ...) instead of only the engine's
+     * own browser, which is rooted at the app's private HOME.
+     */
+    public void openOsFolderPickerFromJs(final String callbackId) {
+        handler.post(() -> {
+            this.pendingFolderPickCallbackId = callbackId;
+            try {
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                startActivityForResult(intent, REQUEST_OS_FOLDER_PICKER);
+            } catch (Throwable t) {
+                Log.w(TAG, "openOsFolderPicker failed: " + t.getMessage());
+                resolveFolderPickJsCallback(callbackId, null);
+            }
+        });
+    }
+
+    private void resolveFolderPickJsCallback(final String callbackId, final String path) {
+        if (callbackId == null || webViewHost == null || webViewHost.getWebView() == null) {
+            return;
+        }
+        handler.post(() -> {
+            try {
+                webViewHost.getWebView().evaluateJavascript(
+                        "window.__agResolveFolderPick&&window.__agResolveFolderPick("
+                                + org.json.JSONObject.quote(callbackId) + ","
+                                + (path != null ? org.json.JSONObject.quote(path) : "null") + ");",
                         null);
             } catch (Throwable ignored) {
             }

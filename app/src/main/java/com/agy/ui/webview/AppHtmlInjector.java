@@ -63,6 +63,7 @@ public final class AppHtmlInjector {
                     + "uninstallMarketplacePlugin:function(n){return _nb.uninstallMarketplacePluginAuth(_bt,n||'');},"
                     + "getMicAccessStatus:function(){return _nb.getMicAccessStatus();},"
                     + "requestMicAccess:function(id){return _nb.requestMicAccessAuth(_bt,String(id||''));},"
+                    + "openOsFolderPicker:function(id){return _nb.openOsFolderPickerAuth(_bt,String(id||''));},"
                     + "openAppSettings:function(){return _nb.openAppSettingsAuth(_bt);},"
                     + "getAppVersion:function(){return _nb.getAppVersion();},"
                     + "getUpdateStateJson:function(){return _nb.getUpdateStateJson();},"
@@ -99,6 +100,20 @@ public final class AppHtmlInjector {
                     + JSONObject.quote(theme != null ? theme.getTheme() : "light") + ";"
                     + "window.__agMicCallbacks={};"
                     + "window.__agResolveMicAccess=function(id,st){var fn=window.__agMicCallbacks[id];if(fn){delete window.__agMicCallbacks[id];fn(st);}};"
+                    + "window.__agFolderCallbacks={};"
+                    + "window.__agResolveFolderPick=function(id,path){var fn=window.__agFolderCallbacks[id];if(fn){delete window.__agFolderCallbacks[id];fn(path);}};"
+                    // Registers as the app's own "add-folder" workspace feature (the
+                    // same slot the Electron build fills with its native dialog),
+                    // backed by the real Android system folder picker instead of the
+                    // engine's internal, HOME-rooted directory browser.
+                    + "window.__AG_ANDROID_ADD_FOLDER__={id:'add-folder',addWorkspace:function(){"
+                    + "return new Promise(function(resolve){try{"
+                    + "if(!window.Android||typeof window.Android.openOsFolderPicker!=='function'){resolve(void 0);return;}"
+                    + "var id='folder_'+Date.now()+'_'+Math.random().toString(36).slice(2);"
+                    + "window.__agFolderCallbacks[id]=function(path){resolve(path?{workspaceUri:path}:void 0);};"
+                    + "window.Android.openOsFolderPicker(id);"
+                    + "}catch(e){resolve(void 0);}});"
+                    + "}};"
                     + "window.desktopMic={"
                     + "getAccessStatus:function(){try{if(window.Android&&typeof window.Android.getMicAccessStatus==='function')return Promise.resolve(window.Android.getMicAccessStatus());}catch(e){}return Promise.resolve('granted');},"
                     + "requestAccess:function(){return new Promise(function(resolve){try{if(window.Android&&typeof window.Android.getMicAccessStatus==='function'){if(window.Android.getMicAccessStatus()==='granted'){resolve('granted');return;}var id='mic_'+Date.now()+'_'+Math.random().toString(36).slice(2);window.__agMicCallbacks[id]=resolve;window.Android.requestMicAccess(id);return;}}catch(e){}resolve('granted');});},"

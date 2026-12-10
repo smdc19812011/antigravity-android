@@ -267,6 +267,21 @@ public final class AndroidBridge {
         }
     }
 
+    /**
+     * Opens the real Android system folder picker (Storage Access Framework)
+     * so "New Project" can reach any user-visible folder, not just the
+     * engine's own HOME-rooted browser. Resolves via
+     * {@code window.__agResolveFolderPick(callbackId, pathOrNull)}.
+     */
+    @JavascriptInterface
+    public void openOsFolderPickerAuth(String authToken, final String callbackId) {
+        if (!isAuthorized(authToken)) return;
+        MainActivity act = MainActivity.activeActivity;
+        if (act != null) {
+            act.openOsFolderPickerFromJs(callbackId);
+        }
+    }
+
     @JavascriptInterface
     public void openAppSettingsAuth(String authToken) {
         if (!isAuthorized(authToken)) return;
