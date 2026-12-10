@@ -506,26 +506,18 @@ public class MainActivity extends Activity
     }
 
     private void requestStoragePermissions() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            try {
-                if (!android.os.Environment.isExternalStorageManager()) {
-                    Intent intent = new Intent(
-                            android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
-                    intent.setData(Uri.parse("package:" + getPackageName()));
-                    startActivity(intent);
-                }
-            } catch (Exception e) {
-                try {
-                    startActivity(new Intent(
-                            android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
-                } catch (Exception ignored) {
-                }
-            }
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            if (checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)
-                    != PackageManager.PERMISSION_GRANTED
-                    || checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                    != PackageManager.PERMISSION_GRANTED) {
+        // This app targets SDK 28, so it keeps LEGACY external storage on Android
+        // 10-14 (scoped storage is only enforced for targetSdk >= 30). That means
+        // the simple runtime READ/WRITE grant gives direct access to /sdcard
+        // (Documents, Download, ...), which the project folder picker and the
+        // HOME/storage shortcuts rely on. Prefer that one-tap prompt over the
+        // "All files access" Settings screen, which users routinely back out of.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            boolean needRead = checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+                    != PackageManager.PERMISSION_GRANTED;
+            boolean needWrite = checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    != PackageManager.PERMISSION_GRANTED;
+            if (needRead || needWrite) {
                 requestPermissions(new String[]{
                         android.Manifest.permission.READ_EXTERNAL_STORAGE,
                         android.Manifest.permission.WRITE_EXTERNAL_STORAGE
@@ -546,9 +538,10 @@ public class MainActivity extends Activity
         if (storageLinked) {
             return;
         }
-        if (!com.agy.runtime.StorageLinker.hasStorageAccess(this)) {
-            return;
-        }
+        // Create the shortcuts even before the storage grant: making a symlink
+        // does not require read access to its target, so HOME/storage/ is always
+        // visible in the picker. Its contents list once READ_EXTERNAL_STORAGE is
+        // granted (the legacy grant this app requests at startup).
         final android.content.Context appCtx = getApplicationContext();
         new Thread(() -> {
             if (com.agy.runtime.StorageLinker.link(appCtx)) {

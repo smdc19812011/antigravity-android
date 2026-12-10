@@ -52,12 +52,13 @@ public final class StorageLinker {
      */
     public static boolean link(Context ctx) {
         try {
-            if (!Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState())) {
-                return false;
-            }
+            // Use the primary external path regardless of current readability: the
+            // symlink is created so the shortcut shows now and resolves once the
+            // storage grant lands. Fall back to the conventional path if the API
+            // returns null.
             File ext = Environment.getExternalStorageDirectory(); // /storage/emulated/0
-            if (ext == null || !ext.isDirectory()) {
-                return false;
+            if (ext == null) {
+                ext = new File("/storage/emulated/0");
             }
 
             File home = ctx.getFilesDir();
@@ -114,11 +115,15 @@ public final class StorageLinker {
             return false;
         }
         try {
-            if (!target.isDirectory()) {
-                target.mkdirs(); // create a standard public dir if missing (legacy storage)
-            }
-            if (!target.isDirectory()) {
-                return false;
+            // Best-effort create the standard public dir; harmless if access is not
+            // yet granted. The symlink itself is created regardless of whether the
+            // target is currently readable, so the shortcut appears immediately and
+            // resolves once storage access is granted.
+            try {
+                if (!target.exists()) {
+                    target.mkdirs();
+                }
+            } catch (Throwable ignored) {
             }
             if (isSymlink(link)) {
                 link.delete(); // refresh our own stale link; delete() removes the link, not its target
