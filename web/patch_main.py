@@ -215,13 +215,16 @@ def apply_android_folder_picker_patch(content):
 def apply_projects_api_patch(content):
     """Expose a minimal window.__AG_PROJECTS_API__ bridge for the Projects panel.
 
-    The real list/open/delete machinery already lives on the app's own
+    The real list/create/delete machinery already lives on the app's own
     project-management service instance (list via the reactive
-    `projectsStateProvider`, delete via the real `deleteProject` RPC) -- this
-    just stashes a handle to it on `window` right where the instance is
-    constructed, so a plain, separately-authored bridge script (see
-    AppHtmlInjector.java) can read/drive it without reimplementing any
-    RPC/protobuf serialization of its own.
+    `projectsStateProvider`, create/delete via the real `createProject` /
+    `deleteProject` RPCs) -- this just stashes a handle to it on `window`
+    right where the instance is constructed, so a plain, separately-authored
+    bridge script (see AppHtmlInjector.java) can read/drive it without
+    reimplementing any RPC/protobuf serialization of its own, beyond
+    building the same plain `Project` message shape the app's own
+    `DXc(name,id,resources,isWorkspaceOnly)` helper builds for a brand-new
+    project (see the "New Project" creation path this mirrors).
 
     Idempotent: safe to call on a fresh or already-patched bundle.
     """
@@ -233,9 +236,17 @@ def apply_projects_api_patch(content):
         old
         + "window.__AG_PROJECTS_API__={"
         + "getProjects:function(){try{return (ba.projectsStateProvider.getState()||[])"
-        + ".filter(function(x){return x&&x.project&&!x.isPlaceholder})"
+        + ".filter(function(x){return x&&x.project&&!x.isPlaceholder&&x.project.id!=='outside-of-project'})"
         + ".map(function(x){return x.project})}catch(_e){return []}},"
         + "deleteProject:function(id){return ba.deleteProject(id)},"
+        + "createProject:function(name,folderUri){try{"
+        + "var id=(window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID()"
+        + ":'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){"
+        + "var r=Math.random()*16|0,v=c==='x'?r:(r&3|8);return v.toString(16);});"
+        + "var proj=Dc(sf,{id:id,name:name,projectResources:{resources:[{folderUri:folderUri}]},"
+        + "isWorkspaceOnly:!1,settings:{fileAccessPolicy:0,internetPolicy:0,autoExecutionPolicy:0}});"
+        + "return ba.createProject(proj);"
+        + "}catch(_e){return Promise.reject(_e)}},"
         + "onChange:function(fn){try{return ba.onDidAnyProjectChange(fn)}catch(_e){return function(){}}}"
         + "};"
     )
