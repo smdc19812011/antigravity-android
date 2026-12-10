@@ -212,6 +212,41 @@ def apply_android_folder_picker_patch(content):
     return content
 
 
+def apply_projects_api_patch(content):
+    """Expose a minimal window.__AG_PROJECTS_API__ bridge for the Projects panel.
+
+    The real list/open/delete machinery already lives on the app's own
+    project-management service instance (list via the reactive
+    `projectsStateProvider`, delete via the real `deleteProject` RPC) -- this
+    just stashes a handle to it on `window` right where the instance is
+    constructed, so a plain, separately-authored bridge script (see
+    AppHtmlInjector.java) can read/drive it without reimplementing any
+    RPC/protobuf serialization of its own.
+
+    Idempotent: safe to call on a fresh or already-patched bundle.
+    """
+    old = (
+        "let ba=new Fie(v.lsClient,u,Y.features.projectManagementOptions);"
+        "y.projectManagementService=ba;"
+    )
+    new = (
+        old
+        + "window.__AG_PROJECTS_API__={"
+        + "getProjects:function(){try{return (ba.projectsStateProvider.getState()||[])"
+        + ".filter(function(x){return x&&x.project&&!x.isPlaceholder})"
+        + ".map(function(x){return x.project})}catch(_e){return []}},"
+        + "deleteProject:function(id){return ba.deleteProject(id)},"
+        + "onChange:function(fn){try{return ba.onDidAnyProjectChange(fn)}catch(_e){return function(){}}}"
+        + "};"
+    )
+    if "__AG_PROJECTS_API__" in content:
+        return content  # already patched
+    if content.count(old) == 1:
+        print("  [OK] projects_api_bridge")
+        return content.replace(old, new, 1)
+    return content
+
+
 def apply_gemini_api_key_patch(content):
     content = must_replace(
         content,
@@ -255,10 +290,11 @@ def patch_main(file_path):
         patched = apply_custom_models_unlock_patch(content)
         patched = apply_appearance_anchor_patch(patched)
         patched = apply_android_folder_picker_patch(patched)
+        patched = apply_projects_api_patch(patched)
         if patched != content:
             with open(file_path, "w", encoding="utf-8", newline="\n") as f:
                 f.write(patched)
-            print("[web-patch-2.39.0] main.js already patched; applied custom-models unlock + appearance anchor + folder picker")
+            print("[web-patch-2.39.0] main.js already patched; applied custom-models unlock + appearance anchor + folder picker + projects API bridge")
         else:
             print("[web-patch-2.39.0] main.js already patched (v2.39.0 Android UI + Application Tab + Smart Marketplace V3 + RootEB)")
         return True
@@ -623,6 +659,7 @@ def patch_main(file_path):
     content = apply_custom_models_unlock_patch(content)
     content = apply_appearance_anchor_patch(content)
     content = apply_android_folder_picker_patch(content)
+    content = apply_projects_api_patch(content)
 
     assert "Desktop Mode" not in content, "Desktop Mode must not be present in Android main.js"
 
