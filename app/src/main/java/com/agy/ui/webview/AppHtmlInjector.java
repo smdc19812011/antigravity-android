@@ -143,7 +143,7 @@ public final class AppHtmlInjector {
                     + "var btn=document.createElement('button');"
                     + "btn.setAttribute('aria-label','Projects');btn.title='Projects';"
                     + "btn.innerHTML='<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z\"></path></svg>';"
-                    + "btn.style.cssText='position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border-radius:50%;border:1px solid '+border()+';background:'+bg()+';color:'+fg()+';display:flex;align-items:center;justify-content:center;z-index:999998;box-shadow:0 2px 8px rgba(0,0,0,0.25);cursor:pointer;padding:0;';"
+                    + "btn.style.cssText='position:fixed;left:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border-radius:50%;border:1px solid '+border()+';background:'+bg()+';color:'+fg()+';display:flex;align-items:center;justify-content:center;z-index:999998;box-shadow:0 2px 8px rgba(0,0,0,0.25);cursor:pointer;padding:0;';"
                     + "document.body.appendChild(btn);"
                     + "var overlay=null,listEl=null,unsub=null;"
                     + "function onKeydown(e){if(e.key==='Escape')closePanel();}"
