@@ -46,8 +46,7 @@
     { id: 'forest-light', name: 'Forest White', accent: '#059669', bg: '#f1f2ed' },
     { id: 'sunset-light', name: 'Sunset White', accent: '#ea580c', bg: '#f5f0e8' },
     { id: 'aurora-light', name: 'Aurora White', accent: '#7c3aed', bg: '#f2f0f5' },
-    { id: 'sakura-light', name: 'Sakura White', accent: '#db2777', bg: '#f5eff2' },
-    { id: 'matrix', name: 'The Matrix', accent: '#00ff41', bg: '#020804' }
+    { id: 'sakura-light', name: 'Sakura White', accent: '#db2777', bg: '#f5eff2' }
   ];
 
   var css = [
@@ -62,12 +61,7 @@
     'html[data-ag-color-theme="forest-light"]{--background:#f1f2ed !important;--foreground:#13261b !important;--primary:#059669 !important;--primary-foreground:#ffffff !important;--secondary:#e3e7de !important;--secondary-foreground:#1e4731 !important;--muted:#e8ebe3 !important;--muted-foreground:#476b56 !important;--placeholder:#7d9988 !important;--border:#cfd6c8 !important;--card:#e6eae1 !important;--card-border:#c5cebd !important;--sidebar:#eaede5 !important;--sidebar-secondary:#e0e5da !important;--sidebar-muted:#e4e8de !important;--link:#047857 !important;--success:#16a34a !important;--warning:#ca8a04 !important;--error:#dc2626 !important;--code-foreground:#047857 !important;--bg-main:#f1f2ed !important;--bg-card:rgba(230,234,225,0.92) !important;--accent-glow:#059669 !important;}',
     'html[data-ag-color-theme="sunset-light"]{--background:#f5f0e8 !important;--foreground:#291710 !important;--primary:#ea580c !important;--primary-foreground:#ffffff !important;--secondary:#eae1d5 !important;--secondary-foreground:#5c2b16 !important;--muted:#eee6dc !important;--muted-foreground:#7c4d38 !important;--placeholder:#a88270 !important;--border:#dcd0c0 !important;--card:#ede5da !important;--card-border:#d1c3b0 !important;--sidebar:#f0e9df !important;--sidebar-secondary:#e6ddd0 !important;--sidebar-muted:#eae2d6 !important;--link:#d97706 !important;--success:#16a34a !important;--warning:#ca8a04 !important;--error:#e11d48 !important;--code-foreground:#c2410c !important;--bg-main:#f5f0e8 !important;--bg-card:rgba(237,229,218,0.92) !important;--accent-glow:#ea580c !important;}',
     'html[data-ag-color-theme="aurora-light"]{--background:#f2f0f5 !important;--foreground:#1e1633 !important;--primary:#7c3aed !important;--primary-foreground:#ffffff !important;--secondary:#e5e1ec !important;--secondary-foreground:#3b276b !important;--muted:#eae6f0 !important;--muted-foreground:#5b4b7d !important;--placeholder:#8d80a8 !important;--border:#d4cde0 !important;--card:#e8e4ee !important;--card-border:#c9c1d6 !important;--sidebar:#ece8f2 !important;--sidebar-secondary:#e1dce9 !important;--sidebar-muted:#e6e1ed !important;--link:#0284c7 !important;--success:#059669 !important;--warning:#d97706 !important;--error:#e11d48 !important;--code-foreground:#6d28d9 !important;--bg-main:#f2f0f5 !important;--bg-card:rgba(232,228,238,0.92) !important;--accent-glow:#7c3aed !important;}',
-    'html[data-ag-color-theme="sakura-light"]{--background:#f5eff2 !important;--foreground:#2d1523 !important;--primary:#db2777 !important;--primary-foreground:#ffffff !important;--secondary:#eadfe4 !important;--secondary-foreground:#632645 !important;--muted:#efe5ea !important;--muted-foreground:#7d4963 !important;--placeholder:#a87b92 !important;--border:#dcccd4 !important;--card:#ede3e8 !important;--card-border:#d1bec8 !important;--sidebar:#f1e8ec !important;--sidebar-secondary:#e7dbe1 !important;--sidebar-muted:#ebe0e5 !important;--link:#e11d48 !important;--success:#16a34a !important;--warning:#d97706 !important;--error:#be123c !important;--code-foreground:#be185d !important;--bg-main:#f5eff2 !important;--bg-card:rgba(237,227,232,0.92) !important;--accent-glow:#db2777 !important;}',
-    'html[data-ag-color-theme="matrix"]{--background:#020804 !important;--foreground:#86efac !important;--primary:#00ff41 !important;--primary-foreground:#021406 !important;--secondary:#071f0e !important;--secondary-foreground:#4ade80 !important;--muted:#041208 !important;--muted-foreground:#22c55e !important;--placeholder:#15803d !important;--border:#0f4d22 !important;--card:#041409 !important;--card-border:#166534 !important;--sidebar:#030e06 !important;--sidebar-secondary:#082410 !important;--sidebar-muted:#041208 !important;--link:#00ff41 !important;--success:#00ff41 !important;--warning:#a3e635 !important;--error:#f87171 !important;--code-foreground:#00ff41 !important;--bg-main:#020804 !important;--bg-card:rgba(4,20,9,0.9) !important;--accent-glow:#00ff41 !important;}',
-    // Subtle green edge glow on panels. Static (no per-element animation): the
-    // falling-glyph motion is the single full-screen canvas below, so this stays
-    // cheap enough for a mobile WebView.
-    'html[data-ag-color-theme="matrix"] .bg-card,html[data-ag-color-theme="matrix"] [role="dialog"],html[data-ag-color-theme="matrix"] aside{box-shadow:0 0 8px rgba(0,255,65,0.14),inset 0 0 6px rgba(0,255,65,0.08) !important;}'
+    'html[data-ag-color-theme="sakura-light"]{--background:#f5eff2 !important;--foreground:#2d1523 !important;--primary:#db2777 !important;--primary-foreground:#ffffff !important;--secondary:#eadfe4 !important;--secondary-foreground:#632645 !important;--muted:#efe5ea !important;--muted-foreground:#7d4963 !important;--placeholder:#a87b92 !important;--border:#dcccd4 !important;--card:#ede3e8 !important;--card-border:#d1bec8 !important;--sidebar:#f1e8ec !important;--sidebar-secondary:#e7dbe1 !important;--sidebar-muted:#ebe0e5 !important;--link:#e11d48 !important;--success:#16a34a !important;--warning:#d97706 !important;--error:#be123c !important;--code-foreground:#be185d !important;--bg-main:#f5eff2 !important;--bg-card:rgba(237,227,232,0.92) !important;--accent-glow:#db2777 !important;}'
   ].join('\n');
 
   try {
@@ -77,85 +71,15 @@
     (document.head || document.documentElement).appendChild(st);
   } catch (e) {}
 
-  var matrixRafId = null;
-  function stopMatrixEdgeCanvas() {
-    if (matrixRafId !== null) {
-      cancelAnimationFrame(matrixRafId);
-      matrixRafId = null;
-    }
-    try {
-      var old = document.getElementById('ag-matrix-edge-canvas');
-      if (old && old.parentNode) old.parentNode.removeChild(old);
-    } catch (e) {}
-  }
-
-  function startMatrixEdgeCanvas() {
-    stopMatrixEdgeCanvas();
-    if (typeof document === 'undefined') return;
-    var mount = function () {
-      if (document.documentElement.getAttribute('data-ag-color-theme') !== 'matrix') return;
-      if (document.getElementById('ag-matrix-edge-canvas')) return;
-      var canvas = document.createElement('canvas');
-      canvas.id = 'ag-matrix-edge-canvas';
-      canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;';
-      (document.body || document.documentElement).appendChild(canvas);
-      var ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      var chars = '01ﾊﾐﾋｰｳｼﾅﾓﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇﾍ';
-      var fontSize = 11;
-      var edgeW = 16;
-      var drops = [];
-      function resize() {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-        drops = [1, 8, Math.floor(Math.random() * 20), Math.floor(Math.random() * 20)];
-      }
-      resize();
-      window.addEventListener('resize', resize);
-      var last = 0;
-      function draw(ts) {
-        if (document.documentElement.getAttribute('data-ag-color-theme') !== 'matrix') {
-          window.removeEventListener('resize', resize);
-          stopMatrixEdgeCanvas();
-          return;
-        }
-        if (ts - last > 55) {
-          last = ts;
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.font = fontSize + 'px monospace';
-          var xs = [2, 9, Math.max(0, canvas.width - edgeW + 2), Math.max(0, canvas.width - 9)];
-          for (var i = 0; i < xs.length; i++) {
-            var y = drops[i] * fontSize;
-            for (var t = 0; t < 7; t++) {
-              var ty = y - t * fontSize;
-              if (ty < 0 || ty > canvas.height) continue;
-              ctx.fillStyle = t === 0 ? 'rgba(187,247,208,0.95)' : ('rgba(0,255,65,' + Math.max(0.08, 0.72 - t * 0.1) + ')');
-              ctx.fillText(chars[Math.floor(Math.random() * chars.length)], xs[i], ty);
-            }
-            if (y > canvas.height + 60 && Math.random() > 0.9) drops[i] = 0;
-            drops[i]++;
-          }
-        }
-        matrixRafId = requestAnimationFrame(draw);
-      }
-      matrixRafId = requestAnimationFrame(draw);
-    };
-    if (document.body) mount();
-    else window.addEventListener('DOMContentLoaded', mount, { once: true });
-  }
-
   function applyColorTheme(id) {
     var valid = COLOR_THEMES.some(function (t) { return t.id === id; }) ? id : 'default';
     try { localStorage.setItem('ag_color_theme', valid); } catch (e) {}
     if (valid === 'default') {
       document.documentElement.removeAttribute('data-ag-color-theme');
       document.documentElement.style.colorScheme = theme;
-      stopMatrixEdgeCanvas();
     } else {
       document.documentElement.setAttribute('data-ag-color-theme', valid);
       document.documentElement.style.colorScheme = valid.endsWith('-light') ? 'light' : 'dark';
-      if (valid === 'matrix') startMatrixEdgeCanvas();
-      else stopMatrixEdgeCanvas();
     }
     return valid;
   }

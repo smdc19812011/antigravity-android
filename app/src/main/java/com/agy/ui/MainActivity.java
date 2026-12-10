@@ -51,6 +51,7 @@ public class MainActivity extends Activity
     private static final String TAG = "MainActivity";
     public static final String EXTRA_APPLY_OTA_UPDATE = "com.agy.extra.APPLY_OTA_UPDATE";
     private static final int REQUEST_STORAGE = 100;
+    private volatile boolean storageLinked = false;
     private static final int REQUEST_FILE_CHOOSER = 1002;
     private static final int REQUEST_AUDIO_PERMISSION = 1003;
     private static final int REQUEST_BACKUP_EXPORT = 1004;
@@ -417,6 +418,8 @@ public class MainActivity extends Activity
         super.onResume();
         activeActivity = this;
         CoreRuntimeState.uiInForeground = true;
+        // Pick up a storage grant made from the system Settings screen (R+ all-files access).
+        maybeLinkSharedStorage();
         if (!CoreRuntimeState.serviceRunning) {
             Log.i(TAG, "onResume: CoreServerService is stopped; restarting core cleanly");
             appLoaded = false;
@@ -529,7 +532,29 @@ public class MainActivity extends Activity
                 }, REQUEST_STORAGE);
             }
         }
+        maybeLinkSharedStorage();
         requestBatteryOptimizationExemption();
+    }
+
+    /**
+     * Once storage access is granted, surface the device's shared folders
+     * (Documents, Download, ...) under HOME/storage/ so the engine's project
+     * folder picker can reach them. Best-effort, off the main thread, and only
+     * retried until it first succeeds.
+     */
+    private void maybeLinkSharedStorage() {
+        if (storageLinked) {
+            return;
+        }
+        if (!com.agy.runtime.StorageLinker.hasStorageAccess(this)) {
+            return;
+        }
+        final android.content.Context appCtx = getApplicationContext();
+        new Thread(() -> {
+            if (com.agy.runtime.StorageLinker.link(appCtx)) {
+                storageLinked = true;
+            }
+        }, "agy-storage-linker").start();
     }
 
     private void requestBatteryOptimizationExemption() {
@@ -751,6 +776,11 @@ public class MainActivity extends Activity
             if (cbId != null) {
                 resolveMicJsCallback(cbId, granted ? "granted" : "denied");
             }
+            return;
+        }
+        if (requestCode == REQUEST_STORAGE) {
+            // Storage just granted: surface shared folders under HOME/storage/.
+            maybeLinkSharedStorage();
             return;
         }
         if (requestCode == com.agy.ui.download.FileDownloader.REQUEST_STORAGE_DOWNLOAD) {
