@@ -33,6 +33,7 @@ public final class AndroidBridge {
     private final ExternalUrlBridge external;
     private final ShellBridge shell;
     private final NotificationBridge notification;
+    private final DeviceHubBridge deviceHub;
     private final String nativeBindingName;
     private final byte[] authTokenBytes;
     private final String authTokenHex;
@@ -48,6 +49,7 @@ public final class AndroidBridge {
         this.external = new ExternalUrlBridge(appContext, oauth);
         this.shell = new ShellBridge(shizuku);
         this.notification = new NotificationBridge(appContext, shizuku);
+        this.deviceHub = new DeviceHubBridge(appContext);
 
         SecureRandom rng = new SecureRandom();
         byte[] suffix = new byte[8];
@@ -265,6 +267,26 @@ public final class AndroidBridge {
         if (act != null) {
             act.requestMicAccessFromJs(callbackId);
         }
+    }
+
+    @JavascriptInterface
+    public void requestBluetoothAccessAuth(String authToken, final String callbackId) {
+        if (!isAuthorized(authToken)) return;
+        MainActivity act = MainActivity.activeActivity;
+        if (act != null) {
+            act.requestBluetoothAccessFromJs(callbackId);
+        }
+    }
+
+    /**
+     * Proxies to the loopback USB/Bluetooth device-hub bridges (same HTTP APIs the
+     * device-hub-mcp agent tool uses) so the standalone UI panel can list/pair/
+     * connect/read/write devices without Shizuku or root.
+     */
+    @JavascriptInterface
+    public String deviceHubRequestAuth(String authToken, String bridge, String method, String path, String bodyJson) {
+        if (!isAuthorized(authToken)) return "{\"ok\":false,\"error\":\"unauthorized\"}";
+        return deviceHub.request(bridge, method, path, bodyJson);
     }
 
     /**

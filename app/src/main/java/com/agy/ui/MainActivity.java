@@ -57,6 +57,7 @@ public class MainActivity extends Activity
     private static final int REQUEST_BACKUP_EXPORT = 1004;
     private static final int REQUEST_BACKUP_RESTORE = 1005;
     private static final int REQUEST_OS_FOLDER_PICKER = 1006;
+    private static final int REQUEST_BT_PERMISSION = 1007;
     private static final long SPLASH_TIMEOUT_MS = 45000;
     private static final long POLL_INTERVAL_MS = 50;
 
@@ -66,6 +67,7 @@ public class MainActivity extends Activity
     private android.webkit.PermissionRequest pendingWebPermissionRequest;
     private String pendingMicJsCallbackId;
     private String pendingFolderPickCallbackId;
+    private String pendingBtJsCallbackId;
     private boolean startupAudioPermissionRequested = false;
     private boolean notificationPermissionSynced = false;
 
@@ -780,6 +782,41 @@ public class MainActivity extends Activity
         });
     }
 
+    /**
+     * BLE/classic Bluetooth discovery needs a location permission on API 23-30
+     * regardless of targetSdk (this app targets 28, so the newer BLUETOOTH_SCAN/
+     * BLUETOOTH_CONNECT runtime permissions, gated behind targetSdk>=31, never
+     * apply here -- BLUETOOTH/BLUETOOTH_ADMIN stay install-time/normal).
+     */
+    public void requestBluetoothAccessFromJs(final String callbackId) {
+        handler.post(() -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                    && checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                    != PackageManager.PERMISSION_GRANTED) {
+                this.pendingBtJsCallbackId = callbackId;
+                requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION}, REQUEST_BT_PERMISSION);
+            } else {
+                resolveBtJsCallback(callbackId, "granted");
+            }
+        });
+    }
+
+    private void resolveBtJsCallback(final String callbackId, final String status) {
+        if (callbackId == null || webViewHost == null || webViewHost.getWebView() == null) {
+            return;
+        }
+        handler.post(() -> {
+            try {
+                webViewHost.getWebView().evaluateJavascript(
+                        "window.__agResolveBtAccess&&window.__agResolveBtAccess("
+                                + org.json.JSONObject.quote(callbackId) + ","
+                                + org.json.JSONObject.quote(status) + ");",
+                        null);
+            } catch (Throwable ignored) {
+            }
+        });
+    }
+
     private void resolveFolderPickJsCallback(final String callbackId, final String path) {
         if (callbackId == null || webViewHost == null || webViewHost.getWebView() == null) {
             return;
@@ -830,6 +867,16 @@ public class MainActivity extends Activity
         if (requestCode == REQUEST_STORAGE) {
             // Storage just granted: surface shared folders under HOME/storage/.
             maybeLinkSharedStorage();
+            return;
+        }
+        if (requestCode == REQUEST_BT_PERMISSION) {
+            boolean granted = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                    == PackageManager.PERMISSION_GRANTED;
+            String cbId = this.pendingBtJsCallbackId;
+            this.pendingBtJsCallbackId = null;
+            if (cbId != null) {
+                resolveBtJsCallback(cbId, granted ? "granted" : "denied");
+            }
             return;
         }
         if (requestCode == com.agy.ui.download.FileDownloader.REQUEST_STORAGE_DOWNLOAD) {

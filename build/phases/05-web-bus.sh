@@ -23,6 +23,11 @@ if [ -d "$PROJECT/plugins/craft-anything" ]; then
     ( cd "$PROJECT/plugins/craft-anything" && zip -q -r "$STAGE_ASSETS/plugins/craft-anything.zip" . )
     log "  plugins/craft-anything.zip packaged"
 fi
+if [ -d "$PROJECT/plugins/device-hub-mcp" ]; then
+    mkdir -p "$STAGE_ASSETS/plugins"
+    ( cd "$PROJECT/plugins/device-hub-mcp" && zip -q -r "$STAGE_ASSETS/plugins/device-hub-mcp.zip" . )
+    log "  plugins/device-hub-mcp.zip packaged"
+fi
 # byte-for-byte invariant: assets/web == web/ (build-only files excluded)
 if ! diff -r --exclude=src --exclude=build.sh --exclude=patch_main.py --exclude=src.manifest \
         "$WEB_DIR" "$STAGE_ASSETS/web" >/dev/null 2>&1; then

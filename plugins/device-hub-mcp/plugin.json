@@ -1,0 +1,10 @@
+{
+  "name": "device-hub-mcp",
+  "displayName": "USB & Bluetooth Device Hub",
+  "version": "1.0.0",
+  "description": "Agent-callable USB OTG and Bluetooth (Classic + BLE) device access -- list, pair/permission, connect, and raw TX/RX -- with no Shizuku or root required. Includes an online USB vendor/product ID lookup for unrecognized hardware.",
+  "author": {
+    "name": "Antigravity Android ARM64"
+  },
+  "logo": "assets/logo.svg"
+}

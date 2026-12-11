@@ -134,6 +134,129 @@ public final class EngineBridge {
         return "https://www.gstatic.com/antigravity/plugins/" + safeName + "/" + safeName + ".zip";
     }
 
+    /**
+     * Installs a plugin bundled in the APK's own assets/plugins/&lt;name&gt;.zip (no network
+     * fetch), skipping the work if the given version is already installed. Used at boot to
+     * make first-party plugins (e.g. device-hub-mcp) available without a marketplace step.
+     */
+    public String installBundledPlugin(String pluginName, String version) {
+        File stagingDir = null;
+        File backupDir = null;
+        try {
+            String safeName = validatePluginName(pluginName);
+            if (safeName == null) {
+                return "{\"success\":false,\"message\":\"Invalid plugin name\"}";
+            }
+            File configDir = new File(runtime.getGeminiDir(), "config");
+            File pluginsDir = new File(configDir, "plugins");
+            File targetDir = resolveSafePluginChild(pluginsDir, safeName);
+
+            File marker = new File(targetDir, ".bundled-version");
+            if (targetDir.isDirectory() && marker.isFile()) {
+                String installed = com.agy.util.IoUtil.readAll(new FileInputStream(marker), "UTF-8").trim();
+                if (version.equals(installed)) {
+                    return "{\"success\":true,\"skipped\":true}";
+                }
+            }
+
+            long stamp = System.currentTimeMillis();
+            stagingDir = resolveSafePluginChild(pluginsDir, ".staging-" + safeName + "-" + stamp);
+            deleteRecursiveSafe(pluginsDir, stagingDir);
+            if (!stagingDir.mkdirs() && !stagingDir.isDirectory()) {
+                return "{\"success\":false,\"message\":\"Cannot create staging directory\"}";
+            }
+            String canonicalStaging = stagingDir.getCanonicalPath();
+
+            int extractedFiles = 0;
+            try (InputStream in = runtime.appContext().getAssets().open("plugins/" + safeName + ".zip");
+                 ZipInputStream zis = new ZipInputStream(new BufferedInputStream(in))) {
+                ZipEntry entry;
+                byte[] buf = new byte[16384];
+                int entryCount = 0;
+                long totalBytes = 0L;
+                while ((entry = zis.getNextEntry()) != null) {
+                    entryCount++;
+                    if (entryCount > MAX_ZIP_ENTRIES) {
+                        throw new IOException("Bundled plugin archive exceeds entry quota");
+                    }
+                    File outFile = new File(stagingDir, entry.getName());
+                    String canonicalOut = outFile.getCanonicalPath();
+                    if (!canonicalOut.startsWith(canonicalStaging + File.separator)
+                            && !canonicalOut.equals(canonicalStaging)) {
+                        zis.closeEntry();
+                        continue;
+                    }
+                    if (entry.isDirectory()) {
+                        outFile.mkdirs();
+                    } else {
+                        File parent = outFile.getParentFile();
+                        if (parent != null && !parent.exists()) {
+                            parent.mkdirs();
+                        }
+                        try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                            int n;
+                            while ((n = zis.read(buf)) > 0) {
+                                totalBytes += n;
+                                if (totalBytes > MAX_UNCOMPRESSED_BYTES) {
+                                    throw new IOException("Bundled plugin archive exceeds size quota");
+                                }
+                                fos.write(buf, 0, n);
+                            }
+                        }
+                        extractedFiles++;
+                    }
+                    zis.closeEntry();
+                }
+            }
+            if (extractedFiles == 0) {
+                throw new IOException("Bundled plugin archive was empty or invalid");
+            }
+
+            postProcessPluginDir(stagingDir, true);
+            com.agy.util.AtomicFileWriter.writeText(new File(stagingDir, ".bundled-version"), version);
+
+            if (targetDir.exists()) {
+                backupDir = resolveSafePluginChild(pluginsDir, ".backup-" + safeName + "-" + stamp);
+                deleteRecursiveSafe(pluginsDir, backupDir);
+                if (!targetDir.renameTo(backupDir)) {
+                    throw new IOException("Cannot stage previous plugin backup");
+                }
+            }
+            if (!stagingDir.renameTo(targetDir)) {
+                if (backupDir != null && backupDir.exists()) {
+                    backupDir.renameTo(targetDir);
+                }
+                throw new IOException("Cannot activate staged plugin directory");
+            }
+            stagingDir = null;
+            if (backupDir != null && backupDir.exists()) {
+                deleteRecursiveSafe(pluginsDir, backupDir);
+                backupDir = null;
+            }
+
+            updateConfigJsonOnInstall(configDir, safeName, "bundled/" + safeName, "bundled", version);
+            org.json.JSONObject ok = new org.json.JSONObject();
+            ok.put("success", true);
+            return ok.toString();
+        } catch (Exception e) {
+            if (stagingDir != null && stagingDir.exists()) {
+                try {
+                    File pluginsDir = new File(new File(runtime.getGeminiDir(), "config"), "plugins");
+                    deleteRecursiveSafe(pluginsDir, stagingDir);
+                } catch (Exception ignored) {
+                }
+            }
+            try {
+                org.json.JSONObject err = new org.json.JSONObject();
+                err.put("success", false);
+                err.put("message", e.getMessage() != null ? e.getMessage() : "Bundled install failed");
+                return err.toString();
+            } catch (Exception ignored) {
+                return "{\"success\":false,\"message\":\"Bundled install failed\"}";
+            }
+        }
+    }
+
     public String installMarketplacePlugin(String pluginName, String archiveUrl,
                                            String catalogId, String marketplace, String version) {
         File stagingDir = null;

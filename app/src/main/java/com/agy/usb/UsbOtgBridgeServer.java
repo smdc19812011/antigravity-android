@@ -14,6 +14,7 @@ import android.hardware.usb.UsbInterface;
 import android.hardware.usb.UsbManager;
 import android.os.Build;
 import android.os.Process;
+import android.util.Base64;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -362,6 +363,14 @@ public final class UsbOtgBridgeServer {
                 handleCloseBridge(out, bodyJson);
                 return;
             }
+            if ("POST".equals(req.method) && "/v1/usb/write".equals(req.path)) {
+                handleRawWrite(out, bodyJson);
+                return;
+            }
+            if ("POST".equals(req.method) && "/v1/usb/read".equals(req.path)) {
+                handleRawRead(out, bodyJson);
+                return;
+            }
 
             sendJson(out, 404, errorJson("not_found", "Unknown endpoint: " + req.method + " " + req.path));
         } catch (Throwable t) {
@@ -640,6 +649,65 @@ public final class UsbOtgBridgeServer {
         JSONObject res = new JSONObject();
         res.put("ok", true);
         res.put("closed", closedAny);
+        sendJson(out, 200, res);
+    }
+
+    /**
+     * Request/response byte transfer for agent tool-calling and the UI panel, which cannot
+     * hold a live TCP socket open. Reuses the UsbDeviceConnection opened by /v1/usb/bridge;
+     * refused while a TCP tunnel client is actively pumping the same endpoints to avoid a race.
+     */
+    private void handleRawWrite(OutputStream out, JSONObject body) throws Exception {
+        int devId = body.optInt("device_id", -1);
+        BridgeSession session = sessionsByDevice.get(devId);
+        if (session == null || !session.isOpen()) {
+            sendJson(out, 404, errorJson("not_bridged", "No open bridge for device_id=" + devId + "; call /v1/usb/bridge first"));
+            return;
+        }
+        if (session.activeClient != null && !session.activeClient.isClosed()) {
+            sendJson(out, 409, errorJson("tunnel_busy", "A TCP tunnel client is actively using this bridge"));
+            return;
+        }
+        byte[] data;
+        try {
+            data = Base64.decode(body.optString("data_base64", ""), Base64.DEFAULT);
+        } catch (IllegalArgumentException e) {
+            sendJson(out, 400, errorJson("bad_data", "data_base64 is not valid base64"));
+            return;
+        }
+        int timeoutMs = Math.max(100, Math.min(body.optInt("timeout_ms", 5000), 30000));
+        int sent = session.usbConn.bulkTransfer(session.epOut, data, data.length, timeoutMs);
+        JSONObject res = new JSONObject();
+        res.put("ok", sent >= 0);
+        res.put("bytes_written", sent);
+        sendJson(out, sent >= 0 ? 200 : 500, res);
+    }
+
+    private void handleRawRead(OutputStream out, JSONObject body) throws Exception {
+        int devId = body.optInt("device_id", -1);
+        BridgeSession session = sessionsByDevice.get(devId);
+        if (session == null || !session.isOpen()) {
+            sendJson(out, 404, errorJson("not_bridged", "No open bridge for device_id=" + devId + "; call /v1/usb/bridge first"));
+            return;
+        }
+        if (session.activeClient != null && !session.activeClient.isClosed()) {
+            sendJson(out, 409, errorJson("tunnel_busy", "A TCP tunnel client is actively using this bridge"));
+            return;
+        }
+        int length = Math.max(1, Math.min(body.optInt("length", 4096), 65536));
+        int timeoutMs = Math.max(50, Math.min(body.optInt("timeout_ms", 2000), 30000));
+        byte[] buf = new byte[length];
+        int n;
+        try {
+            n = session.usbConn.bulkTransfer(session.epIn, buf, length, timeoutMs);
+        } catch (Throwable t) {
+            n = -1;
+        }
+        JSONObject res = new JSONObject();
+        res.put("ok", true);
+        int got = Math.max(n, 0);
+        res.put("bytes_read", got);
+        res.put("data_base64", got > 0 ? Base64.encodeToString(buf, 0, got, Base64.NO_WRAP) : "");
         sendJson(out, 200, res);
     }
 

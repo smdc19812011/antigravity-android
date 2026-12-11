@@ -12,6 +12,7 @@ import android.util.Log;
 import com.agy.runtime.RuntimeManager;
 import com.agy.shell.ShizukuBridge;
 import com.agy.ui.MainActivity;
+import com.agy.bluetooth.BluetoothBridgeServer;
 import com.agy.usb.UsbOtgBridgeServer;
 
 import org.json.JSONArray;
@@ -46,6 +47,7 @@ public final class CoreServerService extends Service {
     private OpenUrlWatcher openUrlWatcher;
     private CoreProcessSupervisor supervisor;
     private UsbOtgBridgeServer usbOtgBridge;
+    private BluetoothBridgeServer bluetoothBridge;
 
     private final Handler powerHandler = new Handler(Looper.getMainLooper());
     private long idleSinceMs = 0L;
@@ -175,6 +177,17 @@ public final class CoreServerService extends Service {
         usbOtgBridge = new UsbOtgBridgeServer(this);
         usbOtgBridge.start();
 
+        bluetoothBridge = new BluetoothBridgeServer(this);
+        bluetoothBridge.start();
+
+        final RuntimeManager runtimeForPlugin = runtime;
+        new Thread(() -> {
+            try {
+                new com.agy.bridge.EngineBridge(runtimeForPlugin).installBundledPlugin("device-hub-mcp", "1.0.0");
+            } catch (Throwable ignored) {
+            }
+        }, "AgyBundledPluginInstall").start();
+
         supervisor = new CoreProcessSupervisor(this, runtime, openUrlWatcher);
         supervisor.start();
 
@@ -201,6 +214,9 @@ public final class CoreServerService extends Service {
         }
         if (usbOtgBridge != null) {
             usbOtgBridge.stop();
+        }
+        if (bluetoothBridge != null) {
+            bluetoothBridge.stop();
         }
         if (openUrlWatcher != null) {
             openUrlWatcher.stop();
