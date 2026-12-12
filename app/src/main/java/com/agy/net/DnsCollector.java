@@ -15,11 +15,20 @@ import java.util.List;
 /**
  * All visible DNS servers (active network first, then every other), IPv4
  * ordered before IPv6 and de-duplicated. Scoped IPv6 addresses are dropped.
- * Falls back to 1.1.1.1 / 8.8.8.8 when nothing is visible.
+ *
+ * The sandboxed core resolves against these over plain UDP/TCP port 53, not
+ * through Android's own resolver, so when Android's active network only
+ * reports a single server (notably, Private DNS exposes just that one
+ * server's IP to apps) a network that blocks plain port 53 to it -- while
+ * leaving Android's own encrypted DNS-over-TLS path untouched -- leaves the
+ * core with nothing to fall through to, even though every other app on the
+ * device resolves fine. 1.1.1.1 / 8.8.8.8 are always appended as a second
+ * and third line so the core's resolver has somewhere else to try.
  */
 public final class DnsCollector {
 
     private static final String TAG = "DnsCollector";
+    private static final String[] FALLBACK_DNS = {"1.1.1.1", "8.8.8.8"};
 
     private DnsCollector() {
     }
@@ -44,12 +53,13 @@ public final class DnsCollector {
         } catch (Exception e) {
             Log.w(TAG, "DNS discovery failed", e);
         }
-        List<String> servers = new ArrayList<>(ipv4.size() + ipv6.size());
+        List<String> servers = new ArrayList<>(ipv4.size() + ipv6.size() + FALLBACK_DNS.length);
         servers.addAll(ipv4);
         servers.addAll(ipv6);
-        if (servers.isEmpty()) {
-            servers.add("1.1.1.1");
-            servers.add("8.8.8.8");
+        for (String fallback : FALLBACK_DNS) {
+            if (!servers.contains(fallback)) {
+                servers.add(fallback);
+            }
         }
         return servers;
     }
