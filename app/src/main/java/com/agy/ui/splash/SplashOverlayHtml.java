@@ -14,18 +14,37 @@ public final class SplashOverlayHtml {
     /** Transient status (e.g. auto-restart in progress): message, optional Retry. */
     public static void show(WebView splashView, String title, String message,
                             String foregroundColor, String backgroundColor, boolean retryable) {
+        show(splashView, title, message, foregroundColor, backgroundColor, retryable, retryable);
+    }
+
+    /**
+     * As above, but lets the Copy/Save Logs buttons show independently of the
+     * Retry button -- e.g. a transient auto-restart overlay that offers no
+     * Retry action (one is already in progress) but still needs to let the
+     * user pull the crash log while it's happening, instead of only after
+     * every auto-retry attempt is exhausted and the fatal screen appears.
+     */
+    public static void show(WebView splashView, String title, String message,
+                            String foregroundColor, String backgroundColor,
+                            boolean retryable, boolean showLogsButtons) {
         if (splashView == null) {
             return;
         }
         Context ctx = splashView.getContext();
         splashView.loadDataWithBaseURL("https://app.antigravity.local/",
-                getOverlayHtml(ctx, title, message, foregroundColor, backgroundColor, retryable),
+                getOverlayHtml(ctx, title, message, foregroundColor, backgroundColor, retryable, showLogsButtons),
                 "text/html", "utf-8", null);
     }
 
     public static String getOverlayHtml(Context ctx, String title, String message,
                                         String foregroundColor, String backgroundColor,
                                         boolean retryable) {
+        return getOverlayHtml(ctx, title, message, foregroundColor, backgroundColor, retryable, retryable);
+    }
+
+    public static String getOverlayHtml(Context ctx, String title, String message,
+                                        String foregroundColor, String backgroundColor,
+                                        boolean retryable, boolean showLogsButtons) {
         boolean rtl = AppLanguageManager.isRtl(ctx);
         String lang = AppLanguageManager.resolveLanguage(ctx);
         String safeTitle = escape(title == null ? "Antigravity" : title);
@@ -35,12 +54,15 @@ public final class SplashOverlayHtml {
         String retryTxt = AppLanguageManager.tr(ctx, "Retry", "Reintentar", "إعادة المحاولة", "重试", "重試", "Повторить");
         String copyTxt = AppLanguageManager.tr(ctx, "Copy Logs", "Copiar registros", "نسخ السجلات", "复制日志", "複製日誌", "Копировать логи");
         String saveTxt = AppLanguageManager.tr(ctx, "Save Logs", "Guardar registros", "حفظ السجلات", "保存日志", "儲存日誌", "Сохранить логи");
-        String button = retryable
-                ? "  <div class=\"btn-group\">\n"
-                + "    <button class=\"btn retry\" onclick=\"agyRetry()\">" + retryTxt + "</button>\n"
-                + "    <button class=\"btn sec\" onclick=\"agyCopyLogs()\">" + copyTxt + "</button>\n"
+        String retryBtn = retryable
+                ? "    <button class=\"btn retry\" onclick=\"agyRetry()\">" + retryTxt + "</button>\n"
+                : "";
+        String logsBtns = showLogsButtons
+                ? "    <button class=\"btn sec\" onclick=\"agyCopyLogs()\">" + copyTxt + "</button>\n"
                 + "    <button class=\"btn sec\" onclick=\"agySaveLogs()\">" + saveTxt + "</button>\n"
-                + "  </div>\n"
+                : "";
+        String button = (retryable || showLogsButtons)
+                ? "  <div class=\"btn-group\">\n" + retryBtn + logsBtns + "  </div>\n"
                 : "";
         return "<!DOCTYPE html>\n"
                 + "<html lang=\"" + lang + "\"" + (rtl ? " dir=\"rtl\"" : "") + ">\n"

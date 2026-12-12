@@ -89,7 +89,7 @@ public final class SplashController {
                     "正在重新啟動 Antigravity",
                     "Перезапуск Antigravity");
             SplashOverlayHtml.show(view, title, message,
-                    foreground(), background(), false);
+                    foreground(), background(), false, true);
         }
     }
 
