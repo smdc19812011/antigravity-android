@@ -9,7 +9,7 @@
   <p><font color="#7d8590">Standalone <b>Google Antigravity</b> autonomous coding IDE &amp; native <b>ARM64 Bionic</b> reverse-engineering APK for Android — engineered by <a href="https://github.com/Yhoanes"><b>Yhoanes</b></a> (zero PRoot/Termux virtualization overhead).</font></p>
 
   <p>
-    <code>v2.39.0</code> &nbsp;&bull;&nbsp;
+    <code>v2.40.0</code> &nbsp;&bull;&nbsp;
     <code>Android 7.0+</code> &nbsp;&bull;&nbsp;
     <code>ARM64 v8.0-A+</code> &nbsp;&bull;&nbsp;
     <code>Native Rust agy-box Engine</code> &nbsp;&bull;&nbsp;
@@ -24,7 +24,7 @@
 
   <p>
     <a href="https://yhoanes.github.io/antigravity-android/"><b>Official Website &amp; Benchmarks</b></a> &nbsp;&bull;&nbsp;
-    <a href="https://github.com/Yhoanes/antigravity-android/releases/latest"><b>Download Signed APK (v2.39.0)</b></a> &nbsp;&bull;&nbsp;
+    <a href="https://github.com/Yhoanes/antigravity-android/releases/latest"><b>Download Signed APK (v2.40.0)</b></a> &nbsp;&bull;&nbsp;
     <a href="https://github.com/Yhoanes/antigravity-android-plugins"><b>ARM64 Plugin Marketplace</b></a>
   </p>
 
@@ -39,8 +39,8 @@
   <br/>
 
   <!-- Hero Visual -->
-  <img alt="Antigravity for Android v2.39.0 Standalone Autonomous Agent IDE Interface" src="docs/assets/hero_home.jpg" width="100%" style="border-radius: 14px; border: 1px solid rgba(128, 128, 128, 0.2); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);" />
-  <p align="center"><font size="2" color="#7d8590">Antigravity v2.39.0 autonomous agent workspace on Android with custom Orchestrator/Executor model selection, Gemini 4 (Neon/Carbon/Argon/Hydrogen), multi-language UI (English, Español, Русский, العربية, 简体中文, 繁體中文) &amp; Live Voice Mode</font></p>
+  <img alt="Antigravity for Android v2.40.0 Standalone Autonomous Agent IDE Interface" src="docs/assets/hero_home.jpg" width="100%" style="border-radius: 14px; border: 1px solid rgba(128, 128, 128, 0.2); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);" />
+  <p align="center"><font size="2" color="#7d8590">Antigravity v2.40.0 autonomous agent workspace on Android with custom Orchestrator/Executor model selection, Gemini 4 (Neon/Carbon/Argon/Hydrogen), multi-language UI (English, Español, Русский, العربية, 简体中文, 繁體中文) &amp; Live Voice Mode</font></p>
 
 </div>
 
@@ -48,7 +48,7 @@
 
 ## Architectural Overview
 
-**Antigravity for Android (`v2.39.0`)** by **[Yhoanes](https://github.com/Yhoanes)** brings Google's autonomous agentic coding engine (`Google Antigravity` IDE & CLI) and a full native binary reverse-engineering suite directly to Android phones and tablets as a standalone APK.
+**Antigravity for Android (`v2.40.0`)** by **[Yhoanes](https://github.com/Yhoanes)** brings Google's autonomous agentic coding engine (`Google Antigravity` IDE & CLI) and a full native binary reverse-engineering suite directly to Android phones and tablets as a standalone APK.
 
 Unlike terminal-based chat wrappers or virtualized Linux containers (`PRoot`, `QEMU`, `chroot`, `Termux proot-distro`), Antigravity executes **natively inside Android userspace (Bionic)** within the application process. Powered by next-generation models (**Gemini 4 Neon**, **Gemini 4 Carbon**, **Gemini 4 Argon**, **Gemini 4 Hydrogen**, **Orchestrator (Neon)**, **Orchestrator (Carbon)**, **Orchestrator (Argon)**, **Gemini 3.8 Flash**, **Claude Opus 5.5**, **Claude Sonnet 5.5**, and **GPT-OSS 120B**), the agent autonomously inspects codebases, decompiles multi-architecture binaries, edits project trees, executes build tools, and validates results directly on physical mobile hardware.
 
@@ -227,7 +227,7 @@ Real-world test: the agent authored a custom Python I/O benchmark and executed m
     <td width="33%" valign="top" style="border: 1px solid rgba(128, 128, 128, 0.2); border-radius: 12px; padding: 16px;">
       <p><font size="4"><b>1. Download APK</b></font></p>
       <p><font color="#7d8590">Releases are available under <a href="https://github.com/Yhoanes/antigravity-android/releases">Releases</a>:<br/><br/>
-      &bull; <b><code>Antigravity-v2.39.0.apk</code></b> — production-signed RSA-4096 release with native Rust <code>agy-box</code> engine, Android 7–10 seccomp <code>pidfd_open</code>/<code>copy_file_range</code>, ARMv8.0-A unmasked <code>SIGILL</code> + <code>SA_ONSTACK</code> compatibility &amp; kernel <code>CONFIG_USER_NS=n</code> support, hardened SAF <code>DocumentsProvider</code> for rootless external file access, smart on-demand <code>PARTIAL_WAKE_LOCK</code> &amp; idle auto-stop power controls, bundled Bionic toolchain, loopback USB-C OTG bridge, multi-language UI (English, Español, Русский, العربية, 简体中文, 繁體中文), Smart Android Marketplace, portable Backup &amp; Restore, and in-app OTA updater.<br/><br/>
+      &bull; <b><code>Antigravity-v2.40.0.apk</code></b> — production-signed RSA-4096 release with native Rust <code>agy-box</code> engine, Android 7–10 seccomp <code>pidfd_open</code>/<code>copy_file_range</code>, ARMv8.0-A unmasked <code>SIGILL</code> + <code>SA_ONSTACK</code> compatibility &amp; kernel <code>CONFIG_USER_NS=n</code> support, hardened SAF <code>DocumentsProvider</code> for rootless external file access, smart on-demand <code>PARTIAL_WAKE_LOCK</code> &amp; idle auto-stop power controls, bundled Bionic toolchain, loopback USB-C OTG bridge, multi-language UI (English, Español, Русский, العربية, 简体中文, 繁體中文), Smart Android Marketplace, portable Backup &amp; Restore, and in-app OTA updater.<br/><br/>
       <i>Seamless 1-tap in-app OTA updates (<b>Restart to Update</b>) and in-place upgrades are supported across versions.</i></font></p>
     </td>
     <td width="33%" valign="top" style="border: 1px solid rgba(128, 128, 128, 0.2); border-radius: 12px; padding: 16px;">
@@ -291,7 +291,7 @@ Real-world test: the agent authored a custom Python I/O benchmark and executed m
 ## Frequently Asked Questions (Google Antigravity on Android)
 
 **How is Antigravity for Android different from running Antigravity CLI inside Termux or PRoot?**  
-Unlike `proot-distro` or containerized wrappers that intercept every Linux syscall with heavy I/O overhead, **Antigravity for Android** runs natively inside Android userspace (`Bionic`/`Glibc` hybrid loader + single-binary Rust `agy-box` engine), delivering **1,222 MB/s** sequential reads, **84,395 IOPS** on physical UFS storage, full WebView Workbench UI (`v2.39.0`), Live Voice WebRTC, and 1-tap OTA updates in a standalone APK.
+Unlike `proot-distro` or containerized wrappers that intercept every Linux syscall with heavy I/O overhead, **Antigravity for Android** runs natively inside Android userspace (`Bionic`/`Glibc` hybrid loader + single-binary Rust `agy-box` engine), delivering **1,222 MB/s** sequential reads, **84,395 IOPS** on physical UFS storage, full WebView Workbench UI (`v2.40.0`), Live Voice WebRTC, and 1-tap OTA updates in a standalone APK.
 
 **Does Antigravity for Android require root access?**  
 No. It runs out of the box as a standard unrooted user on **Android 7.0+ (`ARM64 v8.0-A+`)** thanks to binary-patched `exebox`/`seccomp` bypasses in `liblanguage_server.so` and `liblse_compat.so` atomics emulation. Optional **Shizuku (`rish`)** integration unlocks silent 1-tap APK upgrades and on-device ADB shell automation without rooting.
@@ -314,16 +314,16 @@ antigravity-android/
 ├── env/        # Bionic toolchain, native Rust agy-box engine (env/rust/agy-box), TLS cacerts & pkg manager
 ├── patches/    # Low-level binary patches (Go pclntab, exebox/seccomp bypass, AArch64 gates)
 ├── plugins/    # Native Craft Anything MCP server + Ghidra 12.1.4 ARM64 plugin source
-└── web/        # Workbench v2.39.0 UI, Smart Marketplace Fusion, touch patches, and audio relay
+└── web/        # Workbench v2.40.0 UI, Smart Marketplace Fusion, touch patches, and audio relay
 ```
 
 ---
 
 ## Acknowledgments & Attribution
 
-This project builds upon the foundational Android Bionic host architecture originally created by [werdio325-png/antigravity-android](https://github.com/werdio325-png/antigravity-android), with major architectural upgrades and expansions in this repository (`v2.39.0`), including:
+This project builds upon the foundational Android Bionic host architecture originally created by [werdio325-png/antigravity-android](https://github.com/werdio325-png/antigravity-android), with major architectural upgrades and expansions in this repository (`v2.40.0`), including:
 
-* **Core Engine & Workbench Upgrade (`v2.39.0`):** Updated ARM64 `language_server` (`v2.39.0`, `go1.28-RC01`, ARMv8.0-A `SIGILL` unmasking in `runtime.setsig`/`runtime.rtsigprocmask` + `SA_ONSTACK` pure-ARMv8.0 `liblse_compat.so`, Android 7–10 seccomp `SIGSYS` fixes for `pidfd_open` / `copy_file_range` / `faccessat2` / `fchmodat2`, `CONFIG_USER_NS=n` kernel detection in `exebox.userNamespacesBlocked`, Unix LF shebang enforcement + Android 14–16 read-only `rish_shizuku.dex`, background service command-output RAM retention fix, Agent Plugins 1.1.0 MCP & hook fixes, relative path permission rule fix, and `Gemini 4 Neon/Hydrogen` model metadata), **Gemini API Key (BYOK)** in *Settings → Models* with native in-app `Relaunch` (`CoreServerService.requestRelaunch`), **Interface Layout** selector (*Knowledge Work* / *Software Engineering*) & **Guided model selection**, smart on-demand `PARTIAL_WAKE_LOCK` + notification **Stop** action + configurable background idle shutdown & swipe-to-stop power controls in `CoreServerService`, Workbench `v2.39.0` UI bundle with direct Settings Automations list view, persisted Chat Input Bar toggles (hide Permissions selector / Voice mode button), locale-aware `Google Sans` / `Inter` font preservation &amp; Arabic RTL Lexical composer caret fix in `zh-cn`/`zh-tw`/`ar`, install-stamped WebView disk caching for faster font/icon startup, hardened SAF `AgyDocumentsProvider` (`com.agy.documents`) for rootless external file access, continuing scheduled automations in the same conversation, **Hide name and email** account privacy toggle, personal-plan **context & quota indicator** setting, large-file path mention attachments, paginated 200-row Review pane, Live Voice call rating, custom **Orchestrator & Executor** model/effort selection, **Gemini 4 (Neon/Carbon/Argon/Hydrogen)** & **Claude 5.5**, 6-language UI (`English`, `Español`, `Русский`, `العربية`, `简体中文`, `繁體中文`, 3,186 keys), HTTP/2 & WebSocket `StreamAgentStateUpdates` + `JetboxSubscribeToSummaries` background resume guard (`agy:host-resume` & multi-window `window-focus` recovery), loopback `UsbOtgBridgeServer` (`127.0.0.1:45159`) for rootless USB-C OTG ADB/UART, dynamic `pclntab` `runtime.text` & `BL` resolution in binary patches, OAuth redirect & touch input trigger fixes, and native `webp_encoder` / `webm_encoder` binaries.
+* **Core Engine & Workbench Upgrade (`v2.40.0`):** Updated ARM64 `language_server` (`v2.40.0`, `go1.28-20261207-RC00`, native persistent memories, `PingPromptCache`, `GetUserQuotaSummary`, project archiving, ARMv8.0-A `SIGILL` unmasking in `runtime.setsig`/`runtime.rtsigprocmask` + `SA_ONSTACK` pure-ARMv8.0 `liblse_compat.so`, Android 7–10 seccomp `SIGSYS` fixes for `pidfd_open` / `copy_file_range` / `faccessat2` / `fchmodat2`, `CONFIG_USER_NS=n` kernel detection in `exebox.userNamespacesBlocked`, Unix LF shebang enforcement + Android 14–16 read-only `rish_shizuku.dex`, background service command-output RAM retention fix, Agent Plugins 1.1.0 MCP & hook fixes, relative path permission rule fix, and `Gemini 4 Neon/Hydrogen` model metadata), redesigned **Model & Effort Selector**, **Banked resets vault**, **Rewind to before step**, **Archived Projects & Conversations**, collapsible **Plugins** sidebar & **Artifact Review Popup**, official plugin OAuth flow (`listPluginAuthProviders` + loopback redirect + `libagy-go-dns.so` auto-normalization) & built-in `pdfjs-dist` 4.10.38 WebWorker PDF viewer, **Gemini API Key (BYOK)** in *Settings → Models* with native in-app `Relaunch` (`CoreServerService.requestRelaunch`), **Interface Layout** selector (*Knowledge Work* / *Software Engineering*) & **Guided model selection**, smart on-demand `PARTIAL_WAKE_LOCK` + notification **Stop** action + configurable background idle shutdown & swipe-to-stop power controls in `CoreServerService`, Workbench `v2.40.0` UI bundle with direct Settings Automations list view, persisted Chat Input Bar toggles (hide Permissions selector / Voice mode button), locale-aware `Google Sans` / `Inter` font preservation &amp; Arabic RTL Lexical composer caret fix in `zh-cn`/`zh-tw`/`ar`, install-stamped WebView disk caching for faster font/icon startup, hardened SAF `AgyDocumentsProvider` (`com.agy.documents`) for rootless external file access, continuing scheduled automations in the same conversation, **Hide name and email** account privacy toggle, personal-plan **context & quota indicator** setting, large-file path mention attachments, paginated 200-row Review pane, Live Voice call rating, custom **Orchestrator & Executor** model/effort selection, **Gemini 4 (Neon/Carbon/Argon/Hydrogen)** & **Claude 5.5**, 6-language UI (`English`, `Español`, `Русский`, `العربية`, `简体中文`, `繁體中文`, 3,224 keys), HTTP/2 & WebSocket `StreamAgentStateUpdates` + `JetboxSubscribeToSummaries` background resume guard (`agy:host-resume` & multi-window `window-focus` recovery), loopback `UsbOtgBridgeServer` (`127.0.0.1:45159`) for rootless USB-C OTG ADB/UART, dynamic `pclntab` `runtime.text` & `BL` resolution in binary patches, OAuth redirect & touch input trigger fixes, and native `webp_encoder` / `webm_encoder` binaries.
 * **Smart Android Marketplace Fusion & `AGY Video Studio`:** Live OTA plugin fusion via [`antigravity-android-plugins`](https://github.com/Yhoanes/antigravity-android-plugins) (`Built for Android` shelf), native GPU `h264_mediacodec` video studio (`AGY Video Studio`), native 91-tool `GitHub MCP` server, headless ARM64 Chromium MCP (`Chrome DevTools`), on-device `android` CLI bridge, and 16 KB-aligned `libagy-go-dns.so` Bionic DNS resolution for Go plugin CLIs.
 * **Native ARM64 Reverse Engineering (`Craft Anything` + `Ghidra 12.1.4`):** 302-tool Rust MCP server (`craft-anything-cli`), native Android Bionic ARM64 Ghidra `decompile` & `sleigh` binaries, and automated on-demand `craft-ghidra-setup` installer.
 * **Native Rust `agy-box` Engine, In-App OTA Updater & Production Runtime Hardening:** Native ARM64 Rust multicall accelerator (`pkg` 4-thread parallel TLS/XZ installer, zero-Python `inotify` `agy-daemon`, `112x` faster `agy-fix-paths`, Shizuku-free `agy-notify` IPC, `398` zero-shell `BRIDGE_FORMAT = 12` symlinks), native `window.electronUpdater` 1-tap OTA updater, binary `exebox` / `urpc.Fork` sandbox bypass in `liblanguage_server.so`, and pre-bundled OpenJDK 21 `cacerts`.
@@ -333,11 +333,11 @@ This project builds upon the foundational Android Bionic host architecture origi
 
 ## License, Copyright & Attribution Terms
 
-**Copyright &copy; 2026 [Yhoanes](https://github.com/Yhoanes)** (`v2.29.0` – `v2.39.0` modifications, reverse-engineering suite integration, voice relay, runtime optimizations, documentation, and compiled APK distributions).
+**Copyright &copy; 2026 [Yhoanes](https://github.com/Yhoanes)** (`v2.29.0` – `v2.40.0` modifications, reverse-engineering suite integration, voice relay, runtime optimizations, documentation, and compiled APK distributions).
 
 Pursuant to **Section 4 of the Apache License, Version 2.0**, all modifications, additions, and the derivative distribution in this repository are licensed under the **Non-Commercial &amp; Mandatory Attribution License** (see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)):
 
-* **Mandatory Attribution (`BY`):** Any fork, redistribution, modified version, or binary/APK distribution **must** retain the [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) files intact, credit **Yhoanes** as the author of the `v2.29.0` – `v2.39.0` engineering and expansions, and link back to [https://github.com/Yhoanes/antigravity-android](https://github.com/Yhoanes/antigravity-android).
+* **Mandatory Attribution (`BY`):** Any fork, redistribution, modified version, or binary/APK distribution **must** retain the [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) files intact, credit **Yhoanes** as the author of the `v2.29.0` – `v2.40.0` engineering and expansions, and link back to [https://github.com/Yhoanes/antigravity-android](https://github.com/Yhoanes/antigravity-android).
 * **Non-Commercial Use Only (`NC`):** Commercial sale, paid redistribution, paid bundling, or commercial monetization of this derivative work, its modifications, or its compiled APK binaries is **strictly prohibited** without prior written permission from **Yhoanes**.
 * **Upstream Foundation:** The foundational Android Bionic host code derived from [werdio325-png/antigravity-android](https://github.com/werdio325-png/antigravity-android) remains licensed under the [Apache License 2.0](LICENSE).
 

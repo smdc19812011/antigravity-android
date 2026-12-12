@@ -4,6 +4,125 @@ from groups.gates import signatures as sig
 from patch_lib import elf, scan
 
 
+def _find_manager_gates_in_function(body):
+    """Scan one function's raw bytes for `ldrb w0,[sp,#0x56]; tbz w0,#0,<imm>`.
+
+    v2.40's compiler stages the EnterpriseAuthValidator.Validate result
+    through a stack slot instead of testing a loaded register directly (the
+    v2.39-era `ldrb w3,[x0,#8]; tbz w3,#0,...` shape no longer appears at
+    all), so this resolves the function by name via pclntab first and only
+    then looks for the new shape -- scoped to this one function, so it can't
+    false-match anything else in a 235MB binary. v2.40's Validate() tests
+    this same stack slot at more than one early-return point, so this
+    returns ALL matching `tbz` offsets (relative to `body`), not just the
+    first -- every one must be NOPed for the function to always authorize.
+    """
+    target = sig.LDRB_W0_SP56
+    hits = []
+    for i in range(0, len(body) - 8, 4):
+        if body[i:i + 4] != target:
+            continue
+        tbz = body[i + 4:i + 8]
+        b0, b3 = tbz[0], tbz[3]
+        if (b3 == 0x36 and (b0 & 0x1F) == 0) or tbz == sig.NOP_INSN_BYTES:
+            hits.append(i + 4)
+    return hits
+
+
+def resolve_manager_tbz_offsets(data):
+    """Resolve the file offsets of every manager-gate `tbz` inside Validate()."""
+    text = elf.parse_text_section(data, 0)
+    if text is None:
+        return []
+    text_off, text_sz = text
+    pcln = scan.find_pclntab(data, 0, len(data))
+    if pcln is None:
+        return []
+    text_base = scan.resolve_text_base(data, 0, text_off, pcln)
+    found = scan.find_function(data, pcln, sig.MANAGER_TARGET_FUNC)
+    if found is None:
+        return []
+    entry_off, size = found
+    if size <= 0:
+        return []
+    fn_start = text_base + entry_off
+    if not (text_off <= fn_start < text_off + text_sz) or fn_start + size > len(data):
+        return []
+    body = bytes(data[fn_start:fn_start + size])
+    return [fn_start + rel for rel in _find_manager_gates_in_function(body)]
+
+
+def _resolve_function(data, text, pcln, text_base, text_off, text_sz, name):
+    """Resolve `name` via pclntab; return (fn_start, size) or (None, None)."""
+    found = scan.find_function(data, pcln, name)
+    if found is None:
+        return None, None
+    entry_off, size = found
+    if size <= 0:
+        return None, None
+    fn_start = text_base + entry_off
+    if not (text_off <= fn_start < text_off + text_sz) or fn_start + size > len(data):
+        return None, None
+    return fn_start, size
+
+
+def resolve_voice_allowed_entry(data):
+    """Resolve the file offset of isVoiceAllowedIn's own entry point."""
+    text = elf.parse_text_section(data, 0)
+    if text is None:
+        return None
+    text_off, text_sz = text
+    pcln = scan.find_pclntab(data, 0, len(data))
+    if pcln is None:
+        return None
+    text_base = scan.resolve_text_base(data, 0, text_off, pcln)
+    fn_start, _ = _resolve_function(
+        data, text, pcln, text_base, text_off, text_sz, sig.VOICE_ALLOWED_TARGET_FUNC)
+    return fn_start
+
+
+def _find_sbox_prep_gate_in_function(body):
+    """Scan prepareSandbox's own bytes for `mov x6,xzr; tbz w6,#0,<imm>`.
+
+    Both instructions are register-scoped to x6/w6 (Rd/Rt field = low 5 bits
+    of byte0), so this can't false-match the function's many other tbz
+    checks on other registers. Returns the relative offset of the `tbz`.
+    """
+    for i in range(0, len(body) - 8, 4):
+        insn = body[i:i + 4]
+        if insn[1:4] != sig.MOV_X6_XZR:
+            continue
+        rd = insn[0] & 0x1F
+        if rd != 6:
+            continue
+        tbz = body[i + 4:i + 8]
+        b0, b3 = tbz[0], tbz[3]
+        if (b3 == 0x36 and (b0 & 0x1F) == 6) or tbz == sig.NOP_INSN_BYTES:
+            return i + 4
+    return None
+
+
+def resolve_sbox_prep_tbz_offset(data):
+    """Resolve the file offset of the sandbox-disable `tbz` in prepareSandbox()."""
+    text = elf.parse_text_section(data, 0)
+    if text is None:
+        return None
+    text_off, text_sz = text
+    pcln = scan.find_pclntab(data, 0, len(data))
+    if pcln is None:
+        return None
+    text_base = scan.resolve_text_base(data, 0, text_off, pcln)
+    fn_start, size = _resolve_function(
+        data, text, pcln, text_base, text_off, text_sz, sig.SBOX_PREP_TARGET_FUNC)
+    if fn_start is None:
+        return None
+    body = bytes(data[fn_start:fn_start + size])
+    rel = _find_sbox_prep_gate_in_function(body)
+    if rel is None:
+        return None
+    return fn_start + rel
+
+
 def resolve_voice_cfg_s2_target(data):
     """Resolve file offset of buildProductAPICustomAgentSpec via Go pclntab."""
     text = elf.parse_text_section(data, 0)
@@ -27,13 +146,29 @@ def resolve_voice_cfg_s2_target(data):
 def analyze(data):
     """Return a dict with raw/patched site offsets. Pure, no IO."""
     raw_cli = [m.start() for m in sig.SIG_CLI.finditer(data)]
-    raw_mgr = [m.start() for m in sig.SIG_MGR.finditer(data)]
     pat_cli = [m.start() for m in sig.PATCHED_CLI.finditer(data)]
-    pat_mgr = [m.start() for m in sig.PATCHED_MGR.finditer(data)]
+    mgr_offs = resolve_manager_tbz_offsets(data)
+    raw_mgr = []
+    pat_mgr = []
+    for mgr_off in mgr_offs:
+        cur = bytes(data[mgr_off:mgr_off + 4])
+        if cur == sig.NOP_INSN_BYTES:
+            pat_mgr.append(mgr_off)
+        else:
+            raw_mgr.append(mgr_off)
     raw_vrel = [m.start() for m in sig.SIG_VOICE_RELAY.finditer(data)]
     pat_vrel = [m.start() for m in sig.PATCHED_VOICE_RELAY.finditer(data)]
     raw_vall = [m.start() for m in sig.SIG_VOICE_ALLOWED.finditer(data)]
     pat_vall = [m.start() for m in sig.PATCHED_VOICE_ALLOWED.finditer(data)]
+    vall_entry = resolve_voice_allowed_entry(data)
+    vall_is_entry = False
+    if vall_entry is not None and not raw_vall and not pat_vall:
+        vall_is_entry = True
+        cur = bytes(data[vall_entry:vall_entry + len(sig.REPL_VOICE_ALLOWED_ENTRY)])
+        if cur == sig.REPL_VOICE_ALLOWED_ENTRY:
+            pat_vall = [vall_entry]
+        else:
+            raw_vall = [vall_entry]
     raw_vc1 = [m.start() for m in sig.SIG_VOICE_CFG_S1.finditer(data)]
     pat_vc1 = [m.start() for m in sig.PATCHED_VOICE_CFG_S1.finditer(data)]
     raw_vc2 = [m.start() for m in sig.SIG_VOICE_CFG_S2.finditer(data)]
@@ -56,6 +191,13 @@ def analyze(data):
     pat_sbox_init = [m.start() for m in sig.PATCHED_SBOX_INIT.finditer(data)]
     raw_sbox_prep = [m.start() for m in sig.SIG_SBOX_PREP.finditer(data)]
     pat_sbox_prep = [m.start() for m in sig.PATCHED_SBOX_PREP.finditer(data)]
+    sbox_prep_tbz = resolve_sbox_prep_tbz_offset(data)
+    if sbox_prep_tbz is not None and not raw_sbox_prep and not pat_sbox_prep:
+        cur = bytes(data[sbox_prep_tbz:sbox_prep_tbz + 4])
+        if cur == sig.NOP_INSN_BYTES:
+            pat_sbox_prep = [sbox_prep_tbz]
+        else:
+            raw_sbox_prep = [sbox_prep_tbz]
     return {
         "raw_cli": raw_cli,
         "raw_mgr": raw_mgr,
@@ -65,6 +207,7 @@ def analyze(data):
         "pat_vrel": pat_vrel,
         "raw_vall": raw_vall,
         "pat_vall": pat_vall,
+        "vall_is_entry": vall_is_entry,
         "raw_vc1": raw_vc1,
         "pat_vc1": pat_vc1,
         "raw_vc2": raw_vc2,

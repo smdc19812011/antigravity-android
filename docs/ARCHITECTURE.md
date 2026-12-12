@@ -84,7 +84,7 @@ Exposed via `addJavascriptInterface(bridge, "Android")` (and aliased to `window.
 
 ## 3. Layer 3: Patched Go Core Engine (`patches/`)
 
-The core binary (`language_server`, ~230 MB in `v2.39.0`) is a 64-bit ELF executable compiled for Linux AArch64. Because Android kernels and environments diverge from standard GNU/Linux distributions, it undergoes automated Ahead-of-Time patching:
+The core binary (`language_server`, ~235 MB in `v2.40.0`) is a 64-bit ELF executable compiled for Linux AArch64. Because Android kernels and environments diverge from standard GNU/Linux distributions, it undergoes automated Ahead-of-Time patching:
 
 ```
 [Vanilla Go Core ELF]

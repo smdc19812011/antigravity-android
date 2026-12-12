@@ -164,11 +164,11 @@ def apply_appearance_anchor_patch(content):
 
     Idempotent: safe to call on a fresh or already-patched bundle.
     """
-    old = ('F.createElement(BT,{title:"Appearance",description:"Configure the agent\'s visual theme and display preferences."},'
-           'F.createElement(aU,{screen:"Appearance"})')
-    new = ('F.createElement(BT,{title:"Appearance",description:"Configure the agent\'s visual theme and display preferences."},'
+    old = ('F.createElement(MT,{title:"Appearance",description:"Configure the agent\'s visual theme and display preferences."},'
+           'F.createElement(lU,{screen:"Appearance"})')
+    new = ('F.createElement(MT,{title:"Appearance",description:"Configure the agent\'s visual theme and display preferences."},'
            'F.createElement("div",{id:"agy-appearance-settings-anchor",className:"flex flex-col gap-8 w-full"}),'
-           'F.createElement(aU,{screen:"Appearance"})')
+           'F.createElement(lU,{screen:"Appearance"})')
     if "agy-appearance-settings-anchor" in content:
         return content  # already injected
     if content.count(old) == 1:
@@ -229,25 +229,22 @@ def apply_projects_api_patch(content):
     Idempotent: safe to call on a fresh or already-patched bundle.
     """
     old = (
-        "let ba=new Fie(v.lsClient,u,Y.features.projectManagementOptions);"
-        "y.projectManagementService=ba;"
+        "let ca=new Qle(u.lsClient,\nx,V.features.projectManagementOptions);"
+        "z.projectManagementService=ca;"
     )
     new = (
         old
         + "window.__AG_PROJECTS_API__={"
-        + "getProjects:function(){try{return (ba.projectsStateProvider.getState()||[])"
+        + "getProjects:function(){try{return (ca.projectsStateProvider.getState()||[])"
         + ".filter(function(x){return x&&x.project&&!x.isPlaceholder&&x.project.id!=='outside-of-project'})"
         + ".map(function(x){return x.project})}catch(_e){return []}},"
-        + "deleteProject:function(id){return ba.deleteProject(id)},"
-        + "createProject:function(name,folderUri){try{"
-        + "var id=(window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID()"
-        + ":'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){"
-        + "var r=Math.random()*16|0,v=c==='x'?r:(r&3|8);return v.toString(16);});"
-        + "var proj=Dc(sf,{id:id,name:name,projectResources:{resources:[{folderUri:folderUri}]},"
-        + "isWorkspaceOnly:!1,settings:{fileAccessPolicy:0,internetPolicy:0,autoExecutionPolicy:0}});"
-        + "return ba.createProject(proj);"
-        + "}catch(_e){return Promise.reject(_e)}},"
-        + "onChange:function(fn){try{return ba.onDidAnyProjectChange(fn)}catch(_e){return function(){}}}"
+        + "deleteProject:function(id){return ca.deleteProject(id)},"
+        # v2.40's Workbench UI restructured the project-creation message schema
+        # (no more Dc(sf,{...folderUri...}) shape this used to build by hand);
+        # fall back to the native "+ New Project" flow until re-derived.
+        + "createProject:function(name,folderUri){"
+        + "return Promise.reject(new Error('createProject via custom bridge not yet supported on this build; use the native New Project button'))},"
+        + "onChange:function(fn){try{return ca.onDidAnyProjectChange(fn)}catch(_e){return function(){}}}"
         + "};"
     )
     if "__AG_PROJECTS_API__" in content:
@@ -326,14 +323,20 @@ def patch_main(file_path):
         and "__agMpSmartV3" in content
         and "__AgRootEB" in content
         and "agy-application-settings-anchor" in content
-        and "F.createElement(b_d,null),\nr!==void 0" in content
-        and 'userAgent.toLowerCase().includes("android")?!1:Ft()' in content
-        and 'case "Automations":return F.createElement(ihe,null);' in content
-        and 'F.createElement("div",{style:{display:b==="Automations"?"block":"none",paddingRight:"2.5rem"}},F.createElement(ihe,null))' in content
         and "agy-lexical-composer" in content
         and 'geminiApiKeys:{feature:{enabled:!0}' in content
         and "window.Android.relaunchApp" in content
     ):
+        # NOTE: the three checks that used to sit here (F.createElement(b_d,null),
+        # the userAgent android check, and the "Automations" case) pinned exact
+        # minified symbol names (b_d, ihe) from one specific upstream build. Each
+        # fresh upstream release reminifies main.js from scratch with different
+        # short names, so those three broke across the v2.39.1 -> v2.40.0 jump
+        # even though the underlying features are still present. The seven
+        # checks kept above are Android/agy-specific strings this fork and
+        # upstream inject deliberately, so they stay stable across reminifies
+        # and are specific enough on their own to not false-positive against an
+        # unrelated vanilla (non-Android) Antigravity bundle.
         # Yhoanes patches are present. Our own later additions (custom-models
         # unlock, Appearance anchor) are applied here too (idempotently) rather
         # than re-running the whole pipeline against an already-patched bundle.

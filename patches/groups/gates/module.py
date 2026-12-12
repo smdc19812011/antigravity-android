@@ -13,7 +13,7 @@ Strategy (adaptive, signature based, no fixed offsets):
                   -> NOP out conditional branches before `orr x0, xzr, #1 ; ret`.
 
 Fail-closed: the number of raw + already-patched sites must equal the
-expected counts (cli=2, manager=1, voice_relay=1, voice_allowed=1).
+expected counts (cli=2, manager=2, voice_relay=1, voice_allowed=1).
 """
 
 import sys
@@ -30,7 +30,7 @@ FILE = "gates"
 DESCRIPTION = "Force eligibility/auth/voice gate bits (CLI + EnterpriseAuthValidator + VoiceRelay)."
 EXPECTED_COUNTS = {
     "cli": 2,
-    "manager": 1,
+    "manager": 2,
     "voice_relay": 1,
     "voice_allowed": 1,
     "voice_cfg_s1": 1,
@@ -162,11 +162,14 @@ def run(target_path, verify=False, dry_run=False, allow_missing=False, log=print
     for off in st["raw_cli"]:
         data[off:off + 4] = sig.REPL_CLI
     for off in st["raw_mgr"]:
-        data[off:off + 8] = sig.REPL_MGR
+        data[off:off + 4] = sig.NOP_INSN_BYTES
     for off in st["raw_vrel"]:
         data[off:off + len(sig.REPL_VOICE_RELAY)] = sig.REPL_VOICE_RELAY
     for off in st["raw_vall"]:
-        data[off:off + len(sig.REPL_VOICE_ALLOWED)] = sig.REPL_VOICE_ALLOWED
+        if st["vall_is_entry"]:
+            data[off:off + len(sig.REPL_VOICE_ALLOWED_ENTRY)] = sig.REPL_VOICE_ALLOWED_ENTRY
+        else:
+            data[off:off + len(sig.REPL_VOICE_ALLOWED)] = sig.REPL_VOICE_ALLOWED
     for off in st["raw_vc1"]:
         data[off:off + len(sig.REPL_VOICE_CFG_S1)] = sig.REPL_VOICE_CFG_S1
     for off in vc2_to_patch:

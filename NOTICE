@@ -1,11 +1,11 @@
-Antigravity for Android (v2.39.0)
+Antigravity for Android (v2.40.0)
 Copyright (c) 2026 Yhoanes (https://github.com/Yhoanes/antigravity-android)
 
 ========================================================================
 ATTRIBUTION & DERIVATIVE WORK NOTICE (Apache License 2.0, Section 4)
 ========================================================================
 
-This product and derivative distribution ("Antigravity for Android v2.29.0 - v2.39.0")
+This product and derivative distribution ("Antigravity for Android v2.29.0 - v2.40.0")
 was engineered, expanded, and maintained by Yhoanes:
   https://github.com/Yhoanes/antigravity-android
 
@@ -16,7 +16,7 @@ attribution to Yhoanes, including a direct link to the official repository:
   https://github.com/Yhoanes/antigravity-android
 
 Proprietary / Non-Commercial Modifications by Yhoanes (2026):
-  - Core Engine & Workbench v2.39.0 integration, ConnectRPC HTTP/2 & WebSocket
+  - Core Engine & Workbench v2.40.0 integration, ConnectRPC HTTP/2 & WebSocket
     background stream resume recovery (agy:host-resume), binary patch signatures
     with dynamic pclntab BL resolution, and touch reasoning submenu patches.
   - Loopback USB OTG Bridge Server (UsbOtgBridgeServer, 127.0.0.1:45159) for
@@ -51,3 +51,7 @@ Upstream Foundation Notice:
   from werdio325-png/antigravity-android
   (https://github.com/werdio325-png/antigravity-android), licensed under
   the Apache License, Version 2.0.
+
+  PDF.js (web/workers/pdf.mjs, web/workers/pdf.worker.mjs)
+  Copyright Mozilla Foundation and contributors (https://mozilla.github.io/pdf.js/),
+  licensed under the Apache License, Version 2.0.

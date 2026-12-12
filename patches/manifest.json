@@ -3,8 +3,8 @@
   "core": {
     "name": "language_server",
     "arch": "aarch64",
-    "go": "go1.28-20261102-RC01",
-    "expected_size": 230577128
+    "go": "go1.28-20261207-RC00",
+    "expected_size": 235492352
   },
   "policy": {
     "fail_closed": true,
