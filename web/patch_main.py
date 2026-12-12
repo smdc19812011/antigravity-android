@@ -274,6 +274,45 @@ def apply_gemini_api_key_patch(content):
     return content
 
 
+def apply_plugin_oauth_and_pdf_patch(content):
+    if "listPluginAuthProviders:async()=>({providers:[]})," in content:
+        content = must_replace(
+            content,
+            "listPluginAuthProviders:async()=>({providers:[]}),",
+            "listPluginAuthProviders:async u=>{try{return await g(x=>x.listPluginAuthProviders(Dc(qha,u??{})))}catch(_e){return{providers:[]}}},",
+            "restore_listPluginAuthProviders_rpc",
+        )
+    if 'function VPe(a){en(window,a,"_blank","noopener,noreferrer")}' in content:
+        content = must_replace(
+            content,
+            'function VPe(a){en(window,a,"_blank","noopener,noreferrer")}',
+            'function VPe(a){try{if(typeof a==="string"&&/^https?:\\/\\//i.test(a)&&typeof window!=="undefined"&&window.Android&&typeof window.Android.openUrl==="function"){window.Android.openUrl(a);return}}catch(_e){}en(window,a,"_blank","noopener,noreferrer")}',
+            "VPe_android_openUrl",
+        )
+    if 'function Jp(a){typeof window!=="undefined"&&en(window,a,"_blank","noopener,noreferrer")}' in content:
+        content = must_replace(
+            content,
+            'function Jp(a){typeof window!=="undefined"&&en(window,a,"_blank","noopener,noreferrer")}',
+            'function Jp(a){if(typeof window!=="undefined"){try{if(typeof a==="string"&&/^https?:\\/\\//i.test(a)&&window.Android&&typeof window.Android.openUrl==="function"){window.Android.openUrl(a);return}}catch(_e){}en(window,a,"_blank","noopener,noreferrer")}}',
+            "Jp_android_openUrl",
+        )
+    if 'function hAc(a){a=a?.host;return a!==void 0&&(Hj(Gj.Web,a)||Hj(Gj.Extension.Cider,a))?2:1}' in content:
+        content = must_replace(
+            content,
+            'function hAc(a){a=a?.host;return a!==void 0&&(Hj(Gj.Web,a)||Hj(Gj.Extension.Cider,a))?2:1}',
+            'function hAc(a){if(typeof window!=="undefined"&&window.Android)return 1;a=a?.host;return a!==void 0&&(Hj(Gj.Web,a)||Hj(Gj.Extension.Cider,a))?2:1}',
+            "hAc_android_local_oauth_redirect",
+        )
+    if "function TJe({viewerRef:a,state:b,defaultFitMode:c,documentKey:d,setActiveFitMode:f,setIsInitialFitPending:g}){var h=(0,F.useRef)(null);(0,F.useEffect)(()=>{var k=" in content:
+        content = must_replace(
+            content,
+            "function TJe({viewerRef:a,state:b,defaultFitMode:c,documentKey:d,setActiveFitMode:f,setIsInitialFitPending:g}){var h=(0,F.useRef)(null);(0,F.useEffect)(()=>{var k=",
+            "function TJe({viewerRef:a,state:b,defaultFitMode:c,documentKey:d,setActiveFitMode:f,setIsInitialFitPending:g}){var h=(0,F.useRef)(null);(0,F.useEffect)(()=>{if(b?.error){g(!1);return}var k=",
+            "TJe_pdf_error_unmask",
+        )
+    return content
+
+
 def patch_main(file_path):
     if not os.path.isfile(file_path):
         print(f"[web-patch-2.39.0] file not found: {file_path}", file=sys.stderr)
@@ -302,10 +341,11 @@ def patch_main(file_path):
         patched = apply_appearance_anchor_patch(patched)
         patched = apply_android_folder_picker_patch(patched)
         patched = apply_projects_api_patch(patched)
+        patched = apply_plugin_oauth_and_pdf_patch(patched)
         if patched != content:
             with open(file_path, "w", encoding="utf-8", newline="\n") as f:
                 f.write(patched)
-            print("[web-patch-2.39.0] main.js already patched; applied custom-models unlock + appearance anchor + folder picker + projects API bridge")
+            print("[web-patch-2.39.0] main.js already patched; applied custom-models unlock + appearance anchor + folder picker + projects API bridge + plugin OAuth/PDF fix")
         else:
             print("[web-patch-2.39.0] main.js already patched (v2.39.0 Android UI + Application Tab + Smart Marketplace V3 + RootEB)")
         return True
@@ -418,7 +458,7 @@ def patch_main(file_path):
     content = must_replace(
         content,
         'deletePlugin:async u=>g(async x=>{var y=Dc(pha);y.pluginId=u.pluginId;return x.deletePlugin(y)}),listPluginAuthProviders:async u=>g(x=>x.listPluginAuthProviders(Dc(qha,u??{}))),',
-        'deletePlugin:async u=>{try{var _dr=await g(async x=>{var y=Dc(pha);y.pluginId=u.pluginId;return x.deletePlugin(y)});if(_dr&&_dr.success!==!1)return _dr}catch(_e){}try{if(window.Android&&window.Android.uninstallMarketplacePlugin&&window.Android.uninstallMarketplacePlugin(u.pluginId)){await new Promise(r=>setTimeout(r,250));return{success:!0,message:""}}}catch(_e2){}return{success:!1,message:"Failed to delete plugin"}},listPluginAuthProviders:async()=>({providers:[]}),',
+        'deletePlugin:async u=>{try{var _dr=await g(async x=>{var y=Dc(pha);y.pluginId=u.pluginId;return x.deletePlugin(y)});if(_dr&&_dr.success!==!1)return _dr}catch(_e){}try{if(window.Android&&window.Android.uninstallMarketplacePlugin&&window.Android.uninstallMarketplacePlugin(u.pluginId)){await new Promise(r=>setTimeout(r,250));return{success:!0,message:""}}}catch(_e2){}return{success:!1,message:"Failed to delete plugin"}},listPluginAuthProviders:async u=>{try{return await g(x=>x.listPluginAuthProviders(Dc(qha,u??{})))}catch(_e){return{providers:[]}}},',
         "deletePlugin_and_authProviders_fallback",
     )
     content = must_replace(
@@ -671,6 +711,7 @@ def patch_main(file_path):
     content = apply_appearance_anchor_patch(content)
     content = apply_android_folder_picker_patch(content)
     content = apply_projects_api_patch(content)
+    content = apply_plugin_oauth_and_pdf_patch(content)
 
     assert "Desktop Mode" not in content, "Desktop Mode must not be present in Android main.js"
 

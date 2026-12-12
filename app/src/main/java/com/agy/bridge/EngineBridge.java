@@ -522,6 +522,72 @@ public final class EngineBridge {
         }
     }
 
+    /**
+     * Normalizes executable launcher scripts across all already-installed plugins on boot
+     * so official Go plugin CLIs (e.g. gdrive context-provider probes spawned directly by
+     * glibc language_server without LD_PRELOAD) use /system/bin/sh and libagy-go-dns.so.
+     */
+    public static void normalizeExistingPlugins(File geminiDir, String homePath) {
+        if (geminiDir == null || homePath == null || homePath.isEmpty()) {
+            return;
+        }
+        File pluginsDir = new File(new File(geminiDir, "config"), "plugins");
+        if (!pluginsDir.isDirectory()) {
+            return;
+        }
+        File[] children = pluginsDir.listFiles();
+        if (children == null) {
+            return;
+        }
+        for (File dir : children) {
+            if (dir == null || !dir.isDirectory() || isSymlink(dir) || dir.getName().startsWith(".")) {
+                continue;
+            }
+            try {
+                normalizePluginFilesRecursive(dir, dir, homePath);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private static String normalizePluginScriptText(String txt, String homePath, String rel) {
+        String clean = txt.replace("\r\n", "\n")
+                .replace("/data/user/0/com.agy/files", homePath);
+        if (!clean.startsWith("#!") || "/install-plugin.sh".equals(rel)) {
+            return clean;
+        }
+        int nl = clean.indexOf('\n');
+        String firstLine = (nl >= 0 ? clean.substring(0, nl) : clean).trim();
+        String rest = nl >= 0 ? clean.substring(nl + 1) : "";
+        boolean isPosixOrBashShebang = "#!/bin/sh".equals(firstLine)
+                || firstLine.startsWith("#!/bin/sh ")
+                || "#!/usr/bin/env sh".equals(firstLine)
+                || "#!/bin/bash".equals(firstLine)
+                || firstLine.startsWith("#!/bin/bash ")
+                || "#!/usr/bin/env bash".equals(firstLine);
+        if (!isPosixOrBashShebang) {
+            return clean;
+        }
+        String newShebang = "#!/system/bin/sh";
+        if (firstLine.startsWith("#!/bin/sh ")) {
+            newShebang = "#!/system/bin/sh" + firstLine.substring("#!/bin/sh".length());
+        }
+        if (rest.contains("# agy-bionic-dns")) {
+            return newShebang + "\n" + rest;
+        }
+        String prologue = "# agy-bionic-dns\n"
+                + "if [ -z \"${_AGY_GO_DNS:-}\" ] && [ -f \"${HOME:-" + homePath + "}/usr/lib/libagy-go-dns.so\" ]"
+                + " && [ -x \"${HOME:-" + homePath + "}/usr/bin/bash\" ]; then\n"
+                + "  _H=\"${HOME:-" + homePath + "}\"\n"
+                + "  export _AGY_GO_DNS=1 LD_LIBRARY_PATH=\"$_H/usr/lib\""
+                + " LD_PRELOAD=\"$_H/usr/lib/libagy-go-dns.so:$_H/usr/lib/libtermux-exec.so\""
+                + " SSL_CERT_FILE=\"$_H/usr/etc/tls/cert.pem\" CURL_CA_BUNDLE=\"$_H/usr/etc/tls/cert.pem\""
+                + " PATH=\"$_H/usr/bin:$_H/runtime/bin:${PATH:-/system/bin}\"\n"
+                + "  exec \"$_H/usr/bin/bash\" \"$0\" \"$@\"\n"
+                + "fi\n";
+        return newShebang + "\n" + prologue + rest;
+    }
+
     private static void normalizePluginFilesRecursive(File root, File cur, String homePath) {
         File[] children = cur.listFiles();
         if (children == null) return;
@@ -549,9 +615,8 @@ public final class EngineBridge {
                     // Skip binary ELF files
                     if (!(raw.length >= 4 && raw[0] == 0x7F && raw[1] == 'E' && raw[2] == 'L' && raw[3] == 'F')) {
                         String txt = new String(raw, 0, off, StandardCharsets.UTF_8);
-                        if (txt.indexOf('\r') >= 0 || txt.contains("/data/user/0/com.agy/files")) {
-                            String clean = txt.replace("\r\n", "\n")
-                                    .replace("/data/user/0/com.agy/files", homePath);
+                        String clean = normalizePluginScriptText(txt, homePath, rel);
+                        if (!clean.equals(txt)) {
                             com.agy.util.AtomicFileWriter.writeText(f, clean);
                         }
                     }
