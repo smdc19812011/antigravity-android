@@ -266,7 +266,7 @@ public final class AppHtmlInjector {
                     + "var btn=document.createElement('button');"
                     + "btn.setAttribute('aria-label','USB & Bluetooth Devices');btn.title='USB & Bluetooth Devices';"
                     + "btn.innerHTML='<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"9\" y=\"2\" width=\"6\" height=\"8\" rx=\"1\"></rect><path d=\"M12 10v4m-4 0h8a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2m-4-4H6a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2\"></path><path d=\"M9 4h-2m8 0h-2\"></path></svg>';"
-                    + "btn.style.cssText='position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border-radius:50%;border:1px solid '+border()+';background:'+bg()+';color:'+fg()+';display:flex;align-items:center;justify-content:center;z-index:999998;box-shadow:0 2px 8px rgba(0,0,0,0.25);cursor:pointer;padding:0;';"
+                    + "btn.style.cssText='position:fixed;left:12px;bottom:calc(132px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border-radius:50%;border:1px solid '+border()+';background:'+bg()+';color:'+fg()+';display:flex;align-items:center;justify-content:center;z-index:999998;box-shadow:0 2px 8px rgba(0,0,0,0.25);cursor:pointer;padding:0;';"
                     + "document.body.appendChild(btn);"
                     + "var overlay=null,listEl=null;var usbDevices=[],btDevices=[],btAdapter={};var btConnByAddr={};"
                     + "function onKeydown(e){if(e.key==='Escape')closePanel();}"
