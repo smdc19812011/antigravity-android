@@ -192,7 +192,9 @@ def analyze(data):
     raw_sbox_prep = [m.start() for m in sig.SIG_SBOX_PREP.finditer(data)]
     pat_sbox_prep = [m.start() for m in sig.PATCHED_SBOX_PREP.finditer(data)]
     sbox_prep_tbz = resolve_sbox_prep_tbz_offset(data)
+    sbox_prep_is_tbz = False
     if sbox_prep_tbz is not None and not raw_sbox_prep and not pat_sbox_prep:
+        sbox_prep_is_tbz = True
         cur = bytes(data[sbox_prep_tbz:sbox_prep_tbz + 4])
         if cur == sig.NOP_INSN_BYTES:
             pat_sbox_prep = [sbox_prep_tbz]
@@ -219,5 +221,6 @@ def analyze(data):
         "raw_sbox_init": raw_sbox_init,
         "pat_sbox_init": pat_sbox_init,
         "raw_sbox_prep": raw_sbox_prep,
+        "sbox_prep_is_tbz": sbox_prep_is_tbz,
         "pat_sbox_prep": pat_sbox_prep,
     }

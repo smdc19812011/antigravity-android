@@ -180,7 +180,16 @@ def run(target_path, verify=False, dry_run=False, allow_missing=False, log=print
     for off in st["raw_sbox_init"]:
         data[off:off + len(sig.REPL_SBOX_INIT)] = sig.REPL_SBOX_INIT
     for off in st["raw_sbox_prep"]:
-        data[off:off + len(sig.REPL_SBOX_PREP)] = sig.REPL_SBOX_PREP
+        if st["sbox_prep_is_tbz"]:
+            # v2.40+ shape: `raw_sbox_prep` here holds the single 4-byte
+            # `tbz w6,#0,<imm>` offset found by the pclntab-scoped heuristic
+            # in analyze.py, not a match of the old 28-byte SIG_SBOX_PREP
+            # load/test sequence. Only NOP that one instruction -- writing
+            # the 28-byte REPL_SBOX_PREP here would stomp 24 bytes of
+            # unrelated, following instructions inside prepareSandbox.
+            data[off:off + len(sig.NOP_INSN_BYTES)] = sig.NOP_INSN_BYTES
+        else:
+            data[off:off + len(sig.REPL_SBOX_PREP)] = sig.REPL_SBOX_PREP
 
     report["state"] = "dry-run" if dry_run else "patched"
     report["changed"] = n_changes
