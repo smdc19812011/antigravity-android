@@ -4,9 +4,11 @@ import android.content.Context;
 import android.util.Log;
 
 import com.agy.net.DnsCollector;
+import com.agy.net.HostsResolver;
 import com.agy.util.AtomicFileWriter;
 
 import java.io.File;
+import java.util.Map;
 
 /**
  * The core reads "etc//resolv.conf" (cwd = getFilesDir()). Android has no
@@ -31,6 +33,11 @@ public final class NetworkConfigWriter {
             resolv.append("nameserver ").append(ip).append('\n');
         }
         AtomicFileWriter.writeText(new File(etc, "resolv.conf"), resolv.toString());
-        AtomicFileWriter.writeText(new File(etc, "hosts"), "127.0.0.1 localhost\n");
+
+        StringBuilder hosts = new StringBuilder("127.0.0.1 localhost\n");
+        for (Map.Entry<String, String> entry : HostsResolver.resolveRequiredHosts().entrySet()) {
+            hosts.append(entry.getValue()).append(' ').append(entry.getKey()).append('\n');
+        }
+        AtomicFileWriter.writeText(new File(etc, "hosts"), hosts.toString());
     }
 }
