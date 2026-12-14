@@ -7,7 +7,7 @@ import android.content.SharedPreferences;
  * Persists background service & WakeLock power preferences:
  * - keepAwakeAlways (default false): hold PARTIAL_WAKE_LOCK 24/7 even when idle.
  * - stopOnSwipe (default false): stop CoreServerService on onTaskRemoved() if idle.
- * - idleTimeoutMinutes (default 15): auto-stop CoreServerService after N idle minutes
+ * - idleTimeoutMinutes (default 60): auto-stop CoreServerService after N idle minutes
  *   in background with no active agent turns or agy-daemon jobs (0 = never).
  */
 public final class PowerPrefs {
@@ -17,7 +17,7 @@ public final class PowerPrefs {
     private static final String KEY_STOP_ON_SWIPE = "stop_on_swipe";
     private static final String KEY_IDLE_TIMEOUT_MIN = "idle_timeout_minutes";
 
-    public static final int DEFAULT_IDLE_TIMEOUT_MINUTES = 15;
+    public static final int DEFAULT_IDLE_TIMEOUT_MINUTES = 60;
 
     private PowerPrefs() {
     }
