@@ -4,8 +4,8 @@ import android.content.Context;
 import android.util.Log;
 
 /**
- * Rootless shell access through the bundled Shizuku `rish` bridge.
- * No Shizuku API library is linked; `rish` is executed as a child process.
+ * Privileged shell access supporting Sui (Magisk / KernelSU / APatch),
+ * official Shizuku, all Shizuku forks, and bundled/plugin {@code rish} wrappers.
  */
 public final class ShizukuBridge {
 
@@ -22,17 +22,20 @@ public final class ShizukuBridge {
     }
 
     public boolean isAvailable() {
+        if (ShizukuBinderClient.hasActiveBinderOrSui(appContext)) {
+            return true;
+        }
         java.io.File rish = locator.rishBinary();
         return rish.exists() && rish.canExecute();
     }
 
-    /** Runs `cmd` as shell via rish. Returns combined stdout/stderr; errors are text. */
+    /** Runs {@code cmd} via Sui/Shizuku Binder or {@code rish}. Returns combined stdout/stderr. */
     public String exec(String cmd) {
         return executor.exec(cmd);
     }
 
     /**
-     * Best-effort background pass via Shizuku (`rish`) to whitelist the app from
+     * Best-effort background pass via Sui / Shizuku / {@code rish} to whitelist the app from
      * Doze and disable Android 12-16's Phantom Process Killer so child toolchains
      * (compilers, node, python, subagents) are not killed with SIGKILL (signal 9).
      */
@@ -53,12 +56,12 @@ public final class ShizukuBridge {
                             + "settings put global settings_enable_monitor_phantom_procs false >/dev/null 2>&1 || true";
                     String res = exec(cmd);
                     if (res != null && res.startsWith("error:")) {
-                        Log.d(TAG, "Shizuku survivability tweaks skipped (" + res + ")");
+                        Log.d(TAG, "Shizuku/Sui survivability tweaks skipped (" + res + ")");
                     } else {
-                        Log.i(TAG, "Applied Shizuku Doze whitelist & Phantom Process Killer bypass for " + pkg);
+                        Log.i(TAG, "Applied Shizuku/Sui Doze whitelist & Phantom Process Killer bypass for " + pkg);
                     }
                 } catch (Throwable e) {
-                    Log.d(TAG, "Shizuku survivability tweaks error: " + e.getMessage());
+                    Log.d(TAG, "Shizuku/Sui survivability tweaks error: " + e.getMessage());
                 }
             }
         }, "ShizukuTweaksThread");
@@ -66,4 +69,3 @@ public final class ShizukuBridge {
         t.start();
     }
 }
-

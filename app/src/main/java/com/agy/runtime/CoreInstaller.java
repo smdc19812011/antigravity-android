@@ -55,11 +55,13 @@ public final class CoreInstaller {
                                 + ": " + e.getMessage(), e);
             }
         }
-        // Ensure rish_shizuku.dex is always read-only (Android 14-16 ART Safer DCL
-        // aborts with SIGABRT if any dynamically loaded dex file is writable).
-        File rishDex = new File(rm.getBinDir(), "rish_shizuku.dex");
-        if (rishDex.isFile()) {
-            FileModeUtil.setReadOnly(rishDex);
+        // Ensure rish_shizuku.dex and rish_agy.dex are always read-only (Android 14-16 ART
+        // Safer DCL aborts with SIGABRT if any dynamically loaded dex file is writable).
+        for (String dexName : new String[]{"rish_shizuku.dex", "rish_agy.dex"}) {
+            File rishDex = new File(rm.getBinDir(), dexName);
+            if (rishDex.isFile()) {
+                FileModeUtil.setReadOnly(rishDex);
+            }
         }
         // Exec bits are set once at extraction (and on every generated bridge), so
         // no recursive chmod is needed on a warm launch.

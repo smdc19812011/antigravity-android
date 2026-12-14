@@ -7,7 +7,11 @@ import java.io.File;
 import java.io.InputStreamReader;
 import java.util.Map;
 
-/** Runs a shell command through the bundled rish bridge. */
+/**
+ * Executes privileged shell commands directly in-process via {@link ShizukuBinderClient}
+ * (Sui, official Shizuku, and all Shizuku forks) with automatic fallback to CLI {@code rish}
+ * (such as {@code agy-adb-bridge}'s local Wireless Debugging wrapper in {@code usr/bin/rish}).
+ */
 public final class RishExecutor {
 
     private final Context appContext;
@@ -18,18 +22,31 @@ public final class RishExecutor {
         this.locator = new RishLocator(context);
     }
 
-    /** Runs `cmd` as shell via rish. Returns combined stdout/stderr; errors are text. */
+    /** Runs {@code cmd} as shell/root. Returns combined stdout/stderr; errors start with {@code error:}. */
     public String exec(String cmd) {
         if (cmd == null || cmd.trim().isEmpty()) {
             return "error: empty command";
         }
+
+        // Fast path: direct Binder IPC to Sui, official Shizuku, or any Shizuku fork
+        ShizukuBinderClient.ExecResult direct =
+                ShizukuBinderClient.execInProcess(appContext, cmd, 8000L);
+        if (!direct.isTransportUnavailable()) {
+            if (direct.exitCode != 0 && direct.output.isEmpty()) {
+                return "error: rish exited " + direct.exitCode;
+            }
+            return direct.output;
+        }
+
+        // Fallback: CLI rish binary (e.g. usr/bin/rish from agy-adb-bridge or runtime/bin/rish)
         File rish = locator.rishBinary();
         if (!rish.isFile()) {
-            return "error: bundled rish not found at " + rish.getAbsolutePath();
+            return "error: " + (direct.error != null ? direct.error
+                    : ("bundled rish not found at " + rish.getAbsolutePath()));
         }
         if (!rish.canExecute()) {
             return "error: rish not executable: " + rish.getAbsolutePath()
-                    + " (Shizuku may be unavailable)";
+                    + " (Sui/Shizuku may be unavailable)";
         }
         ProcessBuilder pb = new ProcessBuilder(
                 rish.getAbsolutePath(),

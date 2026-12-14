@@ -19,6 +19,7 @@ import android.webkit.WebView;
 import android.widget.Toast;
 
 import com.agy.shell.RishLocator;
+import com.agy.shell.ShizukuBinderClient;
 import com.agy.shell.ShizukuBridge;
 import com.agy.ui.MainActivity;
 
@@ -58,7 +59,7 @@ public final class AppUpdateManager {
 
     private static final String RELEASES_LATEST_URL =
             "https://api.github.com/repos/Yhoanes/antigravity-android/releases/latest";
-    private static final String USER_AGENT = "Antigravity-Android-Updater/2.40.0";
+    private static final String USER_AGENT = "Antigravity-Android-Updater/2.40.1";
     private static final long MIN_AUTO_CHECK_GAP_MS = 45_000L;
     private static final String UPDATES_CHANNEL_ID = "agy_updates_channel";
     private static final String UPDATE_NOTIFICATION_TAG = "agy_ota_ready";
@@ -224,7 +225,7 @@ public final class AppUpdateManager {
             }
         } catch (Throwable ignored) {
         }
-        return "2.40.0";
+        return "2.40.1";
     }
 
     public static String normalizeVersion(String raw) {
@@ -604,48 +605,63 @@ public final class AppUpdateManager {
                 return false;
             }
 
-            File rish = new RishLocator(appContext).rishBinary();
-            if (!rish.isFile() || !rish.canExecute()) {
-                return false;
-            }
-
             String pkg = appContext.getPackageName();
             String remoteTmp = "/data/local/tmp/agy_ota_" + pkg.replace('.', '_') + ".apk";
+            String streamCmd = "rm -f " + remoteTmp
+                    + " && cat > " + remoteTmp
+                    + " && chmod 644 " + remoteTmp
+                    + " && wc -c < " + remoteTmp;
 
             showToast("Installing update via Shizuku…");
 
-            ProcessBuilder pb = new ProcessBuilder(
-                    rish.getAbsolutePath(),
-                    "-c",
-                    "env -u LD_LIBRARY_PATH sh -c 'rm -f " + remoteTmp
-                            + " && cat > " + remoteTmp
-                            + " && chmod 644 " + remoteTmp
-                            + " && wc -c < " + remoteTmp + "'");
-            pb.redirectErrorStream(true);
-            Map<String, String> env = pb.environment();
-            env.remove("LD_LIBRARY_PATH");
-            env.put("RISH_APPLICATION_ID", pkg);
-            pb.directory(appContext.getFilesDir());
-
-            Process p = pb.start();
-            try (InputStream fis = new BufferedInputStream(new FileInputStream(apkFile), 65536);
-                 OutputStream pos = new BufferedOutputStream(p.getOutputStream(), 65536)) {
-                byte[] buf = new byte[65536];
-                int n;
-                while ((n = fis.read(buf)) != -1) {
-                    pos.write(buf, 0, n);
-                }
-                pos.flush();
-            }
-
             StringBuilder out = new StringBuilder();
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    out.append(line.trim());
+            int code = -1;
+
+            android.os.IBinder directBinder = ShizukuBinderClient.acquireBinder(appContext, pkg, 1200L);
+            if (directBinder != null && directBinder.pingBinder()
+                    && ShizukuBinderClient.ensurePermission(directBinder, pkg, 8000L)) {
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                try (InputStream fis = new BufferedInputStream(new FileInputStream(apkFile), 65536)) {
+                    code = ShizukuBinderClient.runRemoteProcess(
+                            directBinder,
+                            new String[]{"/system/bin/sh", "-c", streamCmd},
+                            ShizukuBinderClient.buildCleanRemoteEnv(),
+                            null, fis, bos, bos);
                 }
+                out.append(new String(bos.toByteArray(), StandardCharsets.UTF_8).trim());
+            } else {
+                File rish = new RishLocator(appContext).rishBinary();
+                if (!rish.isFile() || !rish.canExecute()) {
+                    return false;
+                }
+                ProcessBuilder pb = new ProcessBuilder(
+                        rish.getAbsolutePath(),
+                        "-c",
+                        "env -u LD_LIBRARY_PATH sh -c '" + streamCmd + "'");
+                pb.redirectErrorStream(true);
+                Map<String, String> env = pb.environment();
+                env.remove("LD_LIBRARY_PATH");
+                env.put("RISH_APPLICATION_ID", pkg);
+                pb.directory(appContext.getFilesDir());
+
+                Process p = pb.start();
+                try (InputStream fis = new BufferedInputStream(new FileInputStream(apkFile), 65536);
+                     OutputStream pos = new BufferedOutputStream(p.getOutputStream(), 65536)) {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = fis.read(buf)) != -1) {
+                        pos.write(buf, 0, n);
+                    }
+                    pos.flush();
+                }
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                    String line;
+                    while ((line = br.readLine()) != null) {
+                        out.append(line.trim());
+                    }
+                }
+                code = p.waitFor();
             }
-            int code = p.waitFor();
             if (code != 0) {
                 Log.w(TAG, "Shizuku stream APK exited " + code + ": " + out);
                 return false;
