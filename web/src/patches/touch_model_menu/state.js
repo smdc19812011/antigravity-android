@@ -6,6 +6,7 @@ var state = {
   hasTouch: false,
   rows: 0,
   groups: 0,
+  lastRow: null,
   lastOpenAt: 0,
   opens: 0,
   observer: null,

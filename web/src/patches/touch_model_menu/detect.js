@@ -19,6 +19,17 @@ function optionsOpen() {
   }
 }
 
+function rowSubmenuOpen(row) {
+  if (!row) return optionsOpen();
+  try {
+    if (row.getAttribute('aria-expanded') === 'true') return true;
+    if (row.hasAttribute('data-popup-open')) return true;
+    var ctrl = row.getAttribute('aria-controls');
+    if (ctrl && document.getElementById(ctrl)) return true;
+  } catch (_) {}
+  return false;
+}
+
 function focusQuietly(el) {
   try { el.focus({ preventScroll: true }); } catch (_) {}
 }

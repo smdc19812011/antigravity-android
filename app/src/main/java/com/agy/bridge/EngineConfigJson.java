@@ -43,6 +43,11 @@ public final class EngineConfigJson {
             o.put("appDataDir", runtime.getAppDataDir().getAbsolutePath());
             o.put("shizukuAvailable", shizuku.isAvailable());
             o.put("theme", theme.getTheme());
+            String resolvedLang = com.agy.i18n.AppLanguageManager.resolveLanguage(appContext);
+            String upstreamLocale = "zh-cn".equals(resolvedLang) ? "zh-CN"
+                    : ("zh-tw".equals(resolvedLang) ? "zh-TW"
+                    : ("es".equals(resolvedLang) || "ru".equals(resolvedLang) ? resolvedLang : "en"));
+            o.put("locale", upstreamLocale);
             return o.toString();
         } catch (Exception e) {
             return "{}";

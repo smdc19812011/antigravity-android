@@ -1,5 +1,7 @@
 """Pure signature analysis for the eligibility and voice gate patches."""
 
+import struct
+
 from groups.gates import signatures as sig
 from patch_lib import elf, scan
 
@@ -123,6 +125,70 @@ def resolve_sbox_prep_tbz_offset(data):
     return fn_start + rel
 
 
+def _find_sbox_prep_branch_gate_in_function(body):
+    """Find the sandbox-reset guard in prepareSandboxWithCache's body.
+
+    Looks for a forward branch whose skip-window resets the sandbox-active
+    flag (`strb wzr,[xN,#0xd0]`, STRB_WZR_D0) -- either the original
+    register-scoped `tbz w6,#0,<target>` (raw, unpatched), or the
+    unconditional `b <target>` this module replaces it with (already
+    patched -- the tbz byte pattern is gone once patched, so the "already
+    patched" re-check needs its own decode, not just a literal replay of
+    the raw one). Returns (raw_candidates, patched_candidates), each a
+    list of (site_rel, target_rel).
+    """
+    raw_candidates = []
+    patched_candidates = []
+    for i in range(0, len(body) - 8, 4):
+        insn = body[i:i + 4]
+        w = struct.unpack("<I", insn)[0]
+        b0, b3 = insn[0], insn[3]
+        if b3 == 0x36 and (b0 & 0x1F) == 6:
+            imm = (w >> 5) & 0x3FFF
+            if imm & 0x2000:
+                imm -= 0x4000
+            target = i + imm * 4
+            if target > i and target + 4 <= len(body) and sig.STRB_WZR_D0 in body[i + 4:target]:
+                raw_candidates.append((i, target))
+            continue
+        if (w >> 26) == 0b000101:
+            imm26 = w & 0x03FFFFFF
+            if imm26 & 0x02000000:
+                imm26 -= 0x04000000
+            target = i + imm26 * 4
+            if target > i and target + 4 <= len(body) and sig.STRB_WZR_D0 in body[i + 4:target]:
+                patched_candidates.append((i, target))
+    return raw_candidates, patched_candidates
+
+
+def resolve_sbox_prep_branch_gate(data):
+    """Resolve prepareSandboxWithCache's v2.41+ branch-gate shape.
+
+    Returns (raw_list, patched_list), each a list of (site_off, target_off).
+    """
+    text = elf.parse_text_section(data, 0)
+    if text is None:
+        return [], []
+    text_off, text_sz = text
+    pcln = scan.find_pclntab(data, 0, len(data))
+    if pcln is None:
+        return [], []
+    text_base = scan.resolve_text_base(data, 0, text_off, pcln)
+    fn_start = size = None
+    for name in (sig.SBOX_PREP_TARGET_FUNC_V241, sig.SBOX_PREP_TARGET_FUNC):
+        fn_start, size = _resolve_function(
+            data, text, pcln, text_base, text_off, text_sz, name)
+        if fn_start is not None:
+            break
+    if fn_start is None:
+        return [], []
+    body = bytes(data[fn_start:fn_start + size])
+    raw_rel, patched_rel = _find_sbox_prep_branch_gate_in_function(body)
+    raw_abs = [(fn_start + s, fn_start + t) for s, t in raw_rel]
+    patched_abs = [(fn_start + s, fn_start + t) for s, t in patched_rel]
+    return raw_abs, patched_abs
+
+
 def resolve_voice_cfg_s2_target(data):
     """Resolve file offset of buildProductAPICustomAgentSpec via Go pclntab."""
     text = elf.parse_text_section(data, 0)
@@ -193,6 +259,7 @@ def analyze(data):
     pat_sbox_prep = [m.start() for m in sig.PATCHED_SBOX_PREP.finditer(data)]
     sbox_prep_tbz = resolve_sbox_prep_tbz_offset(data)
     sbox_prep_is_tbz = False
+    sbox_prep_branch = None
     if sbox_prep_tbz is not None and not raw_sbox_prep and not pat_sbox_prep:
         sbox_prep_is_tbz = True
         cur = bytes(data[sbox_prep_tbz:sbox_prep_tbz + 4])
@@ -200,6 +267,14 @@ def analyze(data):
             pat_sbox_prep = [sbox_prep_tbz]
         else:
             raw_sbox_prep = [sbox_prep_tbz]
+    elif not raw_sbox_prep and not pat_sbox_prep:
+        raw_branch, patched_branch = resolve_sbox_prep_branch_gate(data)
+        if len(raw_branch) + len(patched_branch) == 1:
+            sbox_prep_branch = dict(raw_branch + patched_branch)
+            if raw_branch:
+                raw_sbox_prep = [raw_branch[0][0]]
+            else:
+                pat_sbox_prep = [patched_branch[0][0]]
     return {
         "raw_cli": raw_cli,
         "raw_mgr": raw_mgr,
@@ -222,5 +297,6 @@ def analyze(data):
         "pat_sbox_init": pat_sbox_init,
         "raw_sbox_prep": raw_sbox_prep,
         "sbox_prep_is_tbz": sbox_prep_is_tbz,
+        "sbox_prep_branch": sbox_prep_branch,
         "pat_sbox_prep": pat_sbox_prep,
     }

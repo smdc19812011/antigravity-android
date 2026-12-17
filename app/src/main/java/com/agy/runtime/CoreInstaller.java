@@ -3,6 +3,7 @@ package com.agy.runtime;
 import android.content.Context;
 import android.util.Log;
 
+import com.agy.core.CoreRuntimeState;
 import com.agy.install.EnvInstaller;
 import com.agy.util.AssetUnpacker;
 import com.agy.util.FileModeUtil;
@@ -15,10 +16,28 @@ public final class CoreInstaller {
 
     private static final String TAG = "CoreInstaller";
 
+    /**
+     * Global lock serializing runtime extraction/verification and dynamic bridge
+     * generation in {@code runtime/bin} so background {@code EnvInstallThread}
+     * cannot overwrite shims (e.g. {@code bin/chrome}) mid-verification.
+     */
+    public static final Object RUNTIME_LOCK = new Object();
+
     private CoreInstaller() {
     }
 
     public static void installCore(RuntimeManager rm) {
+        synchronized (RUNTIME_LOCK) {
+            CoreRuntimeState.installing = true;
+            try {
+                installCoreLocked(rm);
+            } finally {
+                CoreRuntimeState.installing = false;
+            }
+        }
+    }
+
+    private static void installCoreLocked(RuntimeManager rm) {
         Context ctx = rm.appContext();
         File runtimeDir = rm.getRuntimeDir();
         String expectedHash = getAssetManifestHash(ctx);

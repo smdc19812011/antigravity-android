@@ -31,9 +31,18 @@ public final class EnvInstallScheduler {
                     // The core is glibc and must not inherit bionic's LD_* vars,
                     // so give it #!/system/bin/sh bridges in runtime/bin that set
                     // the bionic env for the child only, then exec $PREFIX/bin/<tool>.
-                    // A fresh env install changes the tool set -> force the bulk pass.
-                    ShellBridgeInstaller.install(rm, fresh);
-                    Log.i(TAG, "env toolchain ready; runtime/bin bridges refreshed");
+                    // Acquire CoreInstaller.RUNTIME_LOCK and only write into runtime/bin
+                    // after CoreInstaller has verified assets/runtime/manifest.json.
+                    synchronized (CoreInstaller.RUNTIME_LOCK) {
+                        java.io.File marker = new java.io.File(
+                                rm.getRuntimeDir(), RuntimePaths.RUNTIME_MARKER);
+                        if (marker.isFile()) {
+                            ShellBridgeInstaller.install(rm, fresh);
+                            Log.i(TAG, "env toolchain ready; runtime/bin bridges refreshed");
+                        } else {
+                            Log.i(TAG, "env toolchain extracted; deferring runtime/bin bridges to CoreInstaller");
+                        }
+                    }
                 } catch (Throwable e) {
                     started.set(false);
                     Log.e(TAG, "env install failed; core continues without bionic tools: "

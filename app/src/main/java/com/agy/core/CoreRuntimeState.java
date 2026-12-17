@@ -20,6 +20,8 @@ public final class CoreRuntimeState {
     /** Bumped on every successful ready; the UI reloads the app when it changes. */
     public static volatile int readyGeneration = 0;
 
+    /** True while CoreInstaller is unpacking or verifying runtime/web assets. */
+    public static volatile boolean installing = false;
     /** Service & activity lifecycle state for smart WakeLock and idle shutdown. */
     public static volatile boolean serviceRunning = false;
     public static volatile boolean intentionalStop = false;

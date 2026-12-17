@@ -1,16 +1,26 @@
 package com.agy.core;
 
 import android.content.Context;
+import android.system.Os;
+import android.system.OsConstants;
+import android.system.StructStat;
 import android.util.Log;
 
 import com.agy.runtime.RuntimeManager;
+import com.agy.runtime.RuntimePaths;
 import com.agy.util.CoreUrl;
 import com.agy.util.ErrorText;
 import com.agy.util.ProcessUtils;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStreamReader;
 import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Supervises the core for its whole life. One pass = install, launch, wait for
@@ -21,6 +31,8 @@ import java.io.Writer;
 public final class CoreProcessSupervisor {
 
     private static final String TAG = "CoreProcessSupervisor";
+    /** Serializes teardown and startup across supervisor instances so two cores never contend on the same port. */
+    private static final Object LAUNCH_LOCK = new Object();
 
     private final Context appContext;
     private final RuntimeManager runtime;
@@ -45,19 +57,40 @@ public final class CoreProcessSupervisor {
 
     public void stop() {
         stopping = true;
-        destroy(process);
+        final Process proc = process;
+        if (proc != null) {
+            try {
+                proc.destroy();
+            } catch (Throwable ignored) {
+            }
+            Thread reaper = new Thread(
+                    () -> ProcessUtils.terminateAndWait(proc, 450L, 450L),
+                    "CoreStopReaper");
+            reaper.setDaemon(true);
+            reaper.start();
+        }
         if (worker != null) {
             worker.interrupt();
         }
     }
 
     private void runCore() {
+        synchronized (LAUNCH_LOCK) {
+            runCoreLocked();
+        }
+    }
+
+    private void runCoreLocked() {
         int attempt = 0;
         while (!stopping) {
             Writer log = CoreLogWriter.open(appContext.getFilesDir());
             try {
                 CoreRuntimeState.lastError = null;
                 CoreRuntimeState.restarting = false;
+                ensurePortFreeBeforeLaunch(runtime.getHttpsPort(), log);
+                if (stopping) {
+                    break;
+                }
                 Process proc = CoreLauncher.launch(runtime, appContext.getFilesDir());
                 process = proc;
 
@@ -149,6 +182,12 @@ public final class CoreProcessSupervisor {
                 return false;
             }
             if (CoreReadyProbe.probeOnce(port)) {
+                // Settle briefly and verify our newly spawned process is still alive
+                // and owning the port (prevents false-ready against a dying socket).
+                ProcessUtils.sleep(80);
+                if (!ProcessUtils.isAlive(proc) || !CoreReadyProbe.isPortOpen(port, 200)) {
+                    continue;
+                }
                 CoreRuntimeState.lastError = null;
                 CoreRuntimeState.restarting = false;
                 CoreRuntimeState.readyGeneration++;
@@ -191,7 +230,140 @@ public final class CoreProcessSupervisor {
 
     private static void destroy(Process proc) {
         if (proc != null) {
-            proc.destroy();
+            ProcessUtils.terminateAndWait(proc, 500L, 500L);
+        }
+    }
+
+    /**
+     * Reaps any orphaned same-UID {@code liblanguage_server.so} process holding {@code port}
+     * and waits up to 2.5s for {@code 127.0.0.1:<port>} to close before spawning a new core.
+     */
+    private void ensurePortFreeBeforeLaunch(int port, Writer log) {
+        List<Integer> stalePids = findSameUidCorePids(port);
+        if (!stalePids.isEmpty()) {
+            Log.w(TAG, "reaping stale same-UID core process(es) before launch: " + stalePids);
+            CoreLogWriter.writeLine(log, "reaping stale core process(es) on port " + port + ": " + stalePids);
+            signalPids(stalePids, OsConstants.SIGTERM);
+            waitForPidsExit(stalePids, 450L);
+            List<Integer> survivors = findSameUidCorePids(port);
+            if (!survivors.isEmpty()) {
+                signalPids(survivors, OsConstants.SIGKILL);
+                waitForPidsExit(survivors, 450L);
+            }
+        }
+        if (!CoreReadyProbe.isPortOpen(port, 120)) {
+            return;
+        }
+        Log.w(TAG, "port " + port + " still busy; waiting for socket release");
+        long deadline = System.currentTimeMillis() + 2500L;
+        while (!stopping && System.currentTimeMillis() < deadline) {
+            List<Integer> holders = findSameUidCorePids(port);
+            if (!holders.isEmpty()) {
+                signalPids(holders, OsConstants.SIGKILL);
+            }
+            if (!CoreReadyProbe.isPortOpen(port, 120)) {
+                return;
+            }
+            ProcessUtils.sleep(60);
+        }
+    }
+
+    private List<Integer> findSameUidCorePids(int port) {
+        List<Integer> result = new ArrayList<>();
+        try {
+            int myUid = Os.getuid();
+            int myPid = Os.getpid();
+            String portStr = String.valueOf(port);
+            String filesPath = appContext.getFilesDir().getAbsolutePath();
+            File procDir = new File("/proc");
+            String[] entries = procDir.list();
+            if (entries == null) {
+                return result;
+            }
+            for (String entry : entries) {
+                if (entry == null || entry.isEmpty() || !Character.isDigit(entry.charAt(0))) {
+                    continue;
+                }
+                int pid;
+                try {
+                    pid = Integer.parseInt(entry);
+                } catch (NumberFormatException nfe) {
+                    continue;
+                }
+                if (pid <= 1 || pid == myPid) {
+                    continue;
+                }
+                File pidDir = new File(procDir, entry);
+                try {
+                    StructStat st = Os.stat(pidDir.getAbsolutePath());
+                    if (st == null || st.st_uid != myUid) {
+                        continue;
+                    }
+                } catch (Throwable ignored) {
+                    continue;
+                }
+                String cmdline = readProcCmdline(new File(pidDir, "cmdline"));
+                if (cmdline.isEmpty() || !cmdline.contains(RuntimePaths.CORE_NAME)) {
+                    continue;
+                }
+                if (cmdline.contains("--https_server_port " + portStr + " ")
+                        || cmdline.endsWith("--https_server_port " + portStr)
+                        || (!cmdline.contains("--https_server_port") && cmdline.contains(filesPath))) {
+                    result.add(pid);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return result;
+    }
+
+    private static String readProcCmdline(File cmdlineFile) {
+        try (FileInputStream fis = new FileInputStream(cmdlineFile);
+             ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[1024];
+            int n;
+            while ((n = fis.read(buf)) > 0) {
+                for (int i = 0; i < n; i++) {
+                    if (buf[i] == 0) {
+                        buf[i] = ' ';
+                    }
+                }
+                bos.write(buf, 0, n);
+                if (bos.size() >= 8192) {
+                    break;
+                }
+            }
+            return new String(bos.toByteArray(), StandardCharsets.UTF_8).trim();
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    private static void signalPids(List<Integer> pids, int sig) {
+        for (Integer pid : pids) {
+            if (pid != null && pid > 1) {
+                try {
+                    Os.kill(pid, sig);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
+    private static void waitForPidsExit(List<Integer> pids, long timeoutMs) {
+        long deadline = System.currentTimeMillis() + Math.max(0L, timeoutMs);
+        while (System.currentTimeMillis() < deadline) {
+            boolean anyAlive = false;
+            for (Integer pid : pids) {
+                if (pid != null && new File("/proc/" + pid).exists()) {
+                    anyAlive = true;
+                    break;
+                }
+            }
+            if (!anyAlive) {
+                return;
+            }
+            ProcessUtils.sleep(35);
         }
     }
 

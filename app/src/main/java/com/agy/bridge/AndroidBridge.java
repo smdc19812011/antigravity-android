@@ -205,6 +205,16 @@ public final class AndroidBridge {
     }
 
     @JavascriptInterface
+    public boolean notificationsEnabledAuth(String authToken) {
+        return isAuthorized(authToken) && notification.enabled();
+    }
+
+    @JavascriptInterface
+    public boolean cancelNotificationAuth(String authToken, String tag) {
+        return isAuthorized(authToken) && notification.cancel(tag);
+    }
+
+    @JavascriptInterface
     public String listNotificationsAuth(String authToken) {
         if (!isAuthorized(authToken)) return "[]";
         return notification.list();

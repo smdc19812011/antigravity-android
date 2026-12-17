@@ -181,13 +181,21 @@ def run(target_path, verify=False, dry_run=False, allow_missing=False, log=print
         data[off:off + len(sig.REPL_SBOX_INIT)] = sig.REPL_SBOX_INIT
     for off in st["raw_sbox_prep"]:
         if st["sbox_prep_is_tbz"]:
-            # v2.40+ shape: `raw_sbox_prep` here holds the single 4-byte
+            # v2.40 shape: `raw_sbox_prep` here holds the single 4-byte
             # `tbz w6,#0,<imm>` offset found by the pclntab-scoped heuristic
             # in analyze.py, not a match of the old 28-byte SIG_SBOX_PREP
             # load/test sequence. Only NOP that one instruction -- writing
             # the 28-byte REPL_SBOX_PREP here would stomp 24 bytes of
             # unrelated, following instructions inside prepareSandbox.
             data[off:off + len(sig.NOP_INSN_BYTES)] = sig.NOP_INSN_BYTES
+        elif st["sbox_prep_branch"] is not None:
+            # v2.41+ shape: the gate's skip-window (not the tbz itself)
+            # contains the sandbox-reset write, so NOPing the tbz would
+            # always take that reset path -- the opposite of what we want.
+            # Replace it with an unconditional branch to its own original
+            # target instead, forcing the reset to always be skipped.
+            target = st["sbox_prep_branch"][off]
+            data[off:off + 4] = sig.build_unconditional_branch(off, target)
         else:
             data[off:off + len(sig.REPL_SBOX_PREP)] = sig.REPL_SBOX_PREP
 

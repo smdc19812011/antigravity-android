@@ -70,6 +70,12 @@ public final class ShellBridgeInstaller {
     }
 
     public static synchronized void installFallbackBridges(File bin, android.content.Context context) {
+        synchronized (CoreInstaller.RUNTIME_LOCK) {
+            installFallbackBridgesLocked(bin, context);
+        }
+    }
+
+    private static void installFallbackBridgesLocked(File bin, android.content.Context context) {
         if (bin == null) return;
         if (!bin.isDirectory() && !bin.mkdirs() && !bin.isDirectory()) {
             Log.w(TAG, "cannot create " + bin + "; skipping fallback bridges");
@@ -380,6 +386,12 @@ public final class ShellBridgeInstaller {
     }
 
     public static synchronized void installOpenUrlShims(File bin, android.content.Context context) {
+        synchronized (CoreInstaller.RUNTIME_LOCK) {
+            installOpenUrlShimsLocked(bin, context);
+        }
+    }
+
+    private static void installOpenUrlShimsLocked(File bin, android.content.Context context) {
         if (bin == null) return;
         if (!bin.isDirectory() && !bin.mkdirs() && !bin.isDirectory()) {
             Log.w(TAG, "cannot create " + bin + "; skipping open-url shims");
@@ -414,6 +426,12 @@ public final class ShellBridgeInstaller {
      * shims.
      */
     public static synchronized void install(RuntimeManager rm, boolean force) {
+        synchronized (CoreInstaller.RUNTIME_LOCK) {
+            installLocked(rm, force);
+        }
+    }
+
+    private static void installLocked(RuntimeManager rm, boolean force) {
         File bin = rm.getBinDir();
         if (!bin.isDirectory() && !bin.mkdirs() && !bin.isDirectory()) {
             Log.w(TAG, "cannot create " + bin + "; skipping shell bridges");

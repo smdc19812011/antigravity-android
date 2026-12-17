@@ -47,4 +47,45 @@ public final class ProcessUtils {
             return false;
         }
     }
+
+    /** Sends SIGTERM, waits up to {@code graceMs}, then forces kill and waits {@code forceWaitMs}. */
+    public static void terminateAndWait(Process proc, long graceMs, long forceWaitMs) {
+        if (proc == null) {
+            return;
+        }
+        try {
+            proc.destroy();
+        } catch (Throwable ignored) {
+        }
+        if (waitUntilDead(proc, graceMs)) {
+            return;
+        }
+        try {
+            java.lang.reflect.Method forcible = Process.class.getMethod("destroyForcibly");
+            forcible.invoke(proc);
+        } catch (Throwable fallback) {
+            try {
+                proc.destroy();
+            } catch (Throwable ignored) {
+            }
+        }
+        waitUntilDead(proc, forceWaitMs);
+    }
+
+    private static boolean waitUntilDead(Process proc, long timeoutMs) {
+        long deadline = System.currentTimeMillis() + Math.max(0L, timeoutMs);
+        while (isAlive(proc)) {
+            long left = deadline - System.currentTimeMillis();
+            if (left <= 0L) {
+                return !isAlive(proc);
+            }
+            try {
+                Thread.sleep(Math.min(40L, left));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return !isAlive(proc);
+            }
+        }
+        return true;
+    }
 }

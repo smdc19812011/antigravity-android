@@ -5,6 +5,7 @@ function makeHandler(row) {
   return function (event) {
     if (event.__agTouchSynthetic) return;
     if (typeof event.button === 'number' && event.button !== 0) return;
+    if (row.hasAttribute('disabled') || row.getAttribute('aria-disabled') === 'true') return;
     // Cancel the select-default in the capture phase, before React sees it.
     event.preventDefault();
     event.stopPropagation();

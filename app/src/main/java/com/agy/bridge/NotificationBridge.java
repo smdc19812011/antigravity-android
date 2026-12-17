@@ -52,6 +52,20 @@ public final class NotificationBridge {
         return false;
     }
 
+    public boolean enabled() {
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null || !nm.areNotificationsEnabled()) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = nm.getNotificationChannel(ALERTS_CHANNEL_ID);
+            if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
+        }
+        return true;
+    }
+
+    public boolean cancel(String tag) {
+        return cancelLocal(context, tag);
+    }
+
     public String list() {
         return listLocalJson(context);
     }

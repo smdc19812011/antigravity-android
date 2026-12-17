@@ -118,7 +118,7 @@ public final class CoreServerService extends Service {
                 CoreServiceLauncher.stop(appCtx);
                 long deadline = System.currentTimeMillis() + 5000L;
                 while (System.currentTimeMillis() < deadline) {
-                    if (!CoreRuntimeState.serviceRunning && !CoreReadyProbe.probeOnce(port)) {
+                    if (!CoreRuntimeState.serviceRunning && !CoreReadyProbe.isPortOpen(port, 150)) {
                         break;
                     }
                     try {

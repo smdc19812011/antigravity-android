@@ -4,7 +4,7 @@
     "name": "language_server",
     "arch": "aarch64",
     "go": "go1.28-20261207-RC00",
-    "expected_size": 235492352
+    "expected_size": 251745256
   },
   "policy": {
     "fail_closed": true,

@@ -139,3 +139,36 @@ PATCHED_SBOX_PREP = re.compile(re.escape(REPL_SBOX_PREP), re.S)
 # v2.39-era patch above.
 SBOX_PREP_TARGET_FUNC = "google3/third_party/jetski/cortex/command/command.prepareSandbox"
 MOV_X6_XZR = b"\x03\x1f\xaa"  # bytes[1:4] of "mov x6,xzr" (byte0 = Rd, low 5 bits)
+
+# 3c. command.prepareSandboxWithCache, v2.41+ shape -----------------------
+# v2.41 renamed prepareSandbox to prepareSandboxWithCache and restructured
+# it again: w6 (the "stay disabled?" flag) is now computed by a longer
+# chain of conditional moves across several basic blocks, so the final
+# `tbz w6,#0,<target>` is no longer directly preceded by its own
+# `mov x6,xzr` -- the v2.40 heuristic above finds nothing. The function
+# still sets the sandbox-active struct field (x0+0xd0) to 1 near its
+# start, and the gate's *skipped* block (reached only when the tbz does
+# NOT branch) resets that same field to 0 via `strb wzr,[x0,#0xd0]`
+# (STRB_WZR_D0, Rn-independent: byte0 low 5 bits == Rt == 0x1f identifies
+# "wzr" regardless of which base register holds the struct pointer).
+# analyze.py resolves prepareSandboxWithCache by name via pclntab, finds
+# every register-scoped forward `tbz w6,#0,<target>` in its body, and
+# keeps the one whose skip-window (site+4 .. target) contains
+# STRB_WZR_D0 -- the only site that actually guards that reset. Since
+# NOPing this one would always take the reset path (the opposite of what
+# v2.40's NOP did), it's replaced with an unconditional branch to the
+# exact same target instead, forcing the reset to always be skipped.
+SBOX_PREP_TARGET_FUNC_V241 = (
+    "google3/third_party/jetski/cortex/command/command.prepareSandboxWithCache"
+)
+STRB_WZR_D0 = bytes.fromhex("1f400339")  # strb wzr, [xN, #0xd0] (Rn-independent)
+
+
+def build_unconditional_branch(site_off, target_off):
+    """Encode an AArch64 unconditional `B` at site_off branching to target_off."""
+    delta = target_off - site_off
+    if delta % 4 != 0 or not (-0x08000000 <= delta < 0x08000000):
+        raise ValueError(
+            "B target out of range: site=%#x target=%#x" % (site_off, target_off))
+    word = 0x14000000 | ((delta >> 2) & 0x03FFFFFF)
+    return struct.pack("<I", word)
