@@ -9,6 +9,7 @@ app/gen/
 web/generated/
 core/language_server
 !core/language_server.tar.gz
+!core/language_server.tar.xz
 
 # Python cache
 __pycache__/

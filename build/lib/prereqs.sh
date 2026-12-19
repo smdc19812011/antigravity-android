@@ -12,7 +12,7 @@ check_tools() {
         need "$t"
     done
 
-    [ -f "$CORE_SRC" ] || [ -f "${CORE_SRC}.tar.gz" ] || die "core not found: $CORE_SRC (or ${CORE_SRC}.tar.gz)"
+    [ -f "$CORE_SRC" ] || [ -f "${CORE_SRC}.tar.xz" ] || [ -f "${CORE_SRC}.tar.gz" ] || die "core not found: $CORE_SRC (or ${CORE_SRC}.tar.xz / ${CORE_SRC}.tar.gz)"
     [ -f "$ANDROID_JAR" ]        || die "android.jar not found: $ANDROID_JAR"
     [ -f "$R8_JAR" ]             || die "r8.jar not found: $R8_JAR"
     [ -f "$KEYSTORE" ] || [ "${KEY_ALIAS:-}" = "androiddebugkey" ] || die "keystore not found: $KEYSTORE"

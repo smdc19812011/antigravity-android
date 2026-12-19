@@ -83,6 +83,21 @@ def resolve_voice_allowed_entry(data):
     return fn_start
 
 
+def resolve_voice_relay_entry(data):
+    """Resolve the file offset of isVoiceRelayEnabled's own entry point."""
+    text = elf.parse_text_section(data, 0)
+    if text is None:
+        return None
+    text_off, text_sz = text
+    pcln = scan.find_pclntab(data, 0, len(data))
+    if pcln is None:
+        return None
+    text_base = scan.resolve_text_base(data, 0, text_off, pcln)
+    fn_start, _ = _resolve_function(
+        data, text, pcln, text_base, text_off, text_sz, sig.VOICE_RELAY_TARGET_FUNC)
+    return fn_start
+
+
 def _find_sbox_prep_gate_in_function(body):
     """Scan prepareSandbox's own bytes for `mov x6,xzr; tbz w6,#0,<imm>`.
 
@@ -224,6 +239,15 @@ def analyze(data):
             raw_mgr.append(mgr_off)
     raw_vrel = [m.start() for m in sig.SIG_VOICE_RELAY.finditer(data)]
     pat_vrel = [m.start() for m in sig.PATCHED_VOICE_RELAY.finditer(data)]
+    vrel_entry = resolve_voice_relay_entry(data)
+    vrel_is_entry = False
+    if vrel_entry is not None and not raw_vrel and not pat_vrel:
+        vrel_is_entry = True
+        cur = bytes(data[vrel_entry:vrel_entry + len(sig.REPL_VOICE_RELAY_ENTRY)])
+        if cur == sig.REPL_VOICE_RELAY_ENTRY:
+            pat_vrel = [vrel_entry]
+        else:
+            raw_vrel = [vrel_entry]
     raw_vall = [m.start() for m in sig.SIG_VOICE_ALLOWED.finditer(data)]
     pat_vall = [m.start() for m in sig.PATCHED_VOICE_ALLOWED.finditer(data)]
     vall_entry = resolve_voice_allowed_entry(data)
@@ -282,6 +306,7 @@ def analyze(data):
         "pat_mgr": pat_mgr,
         "raw_vrel": raw_vrel,
         "pat_vrel": pat_vrel,
+        "vrel_is_entry": vrel_is_entry,
         "raw_vall": raw_vall,
         "pat_vall": pat_vall,
         "vall_is_entry": vall_is_entry,

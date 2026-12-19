@@ -14,7 +14,6 @@ import android.provider.DocumentsContract.Root;
 import android.provider.DocumentsProvider;
 import android.webkit.MimeTypeMap;
 
-import com.agy.R;
 import com.agy.oauth.OAuthConstants;
 import com.agy.util.PathSafety;
 
@@ -153,7 +152,17 @@ public final class AgyDocumentsProvider extends DocumentsProvider {
     public Cursor queryRoots(String[] projection) {
         MatrixCursor result = new MatrixCursor(projection != null ? projection : DEFAULT_ROOT_PROJECTION);
         Context ctx = getContext();
-        String appName = ctx != null ? ctx.getString(R.string.app_name) : "Antigravity";
+        String appName = "Antigravity";
+        int iconRes = 0;
+        if (ctx != null && ctx.getApplicationInfo() != null) {
+            if (ctx.getPackageManager() != null) {
+                CharSequence label = ctx.getApplicationInfo().loadLabel(ctx.getPackageManager());
+                if (label != null && label.length() > 0) {
+                    appName = label.toString();
+                }
+            }
+            iconRes = ctx.getApplicationInfo().icon;
+        }
 
         MatrixCursor.RowBuilder row = result.newRow();
         row.add(Root.COLUMN_ROOT_ID, ROOT_ID);
@@ -166,7 +175,7 @@ public final class AgyDocumentsProvider extends DocumentsProvider {
         row.add(Root.COLUMN_TITLE, appName);
         row.add(Root.COLUMN_MIME_TYPES, ALL_MIME_TYPES);
         row.add(Root.COLUMN_AVAILABLE_BYTES, baseDir.getFreeSpace());
-        row.add(Root.COLUMN_ICON, R.mipmap.ic_launcher);
+        row.add(Root.COLUMN_ICON, iconRes);
         return result;
     }
 

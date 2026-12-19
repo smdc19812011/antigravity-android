@@ -1,7 +1,7 @@
 # Antigravity Android Agent Rules & Environment Guidelines
 
 > [!NOTE]
-> This rule is automatically loaded into every conversation in Antigravity for Android (v2.41.1).
+> This rule is automatically loaded into every conversation in Antigravity for Android (v2.42.0).
 > It defines the operating environment, execution rules, package management, and elevated permissions.
 
 ---
@@ -81,6 +81,9 @@ The agent has native access to Shizuku's elevated ADB shell (`uid=2000(shell)`):
 - **How to Execute:**
   ```bash
   rish -c "<command>"
+  # Non-interactive safety (default 120s timeout for -c; exit 124 on timeout):
+  rish -n -T 30 -c "<command>"       # close stdin & set 30s timeout
+  RISH_TIMEOUT=0 rish -c "<long>"    # disable timeout for long installs/streams
   ```
 - **When to Use `rish`:**
   1. **Filesystem Access:** Read, write, or copy files in protected Android directories or shared storage blocked by app sandbox permissions:

@@ -30,6 +30,7 @@ build.sh text eol=lf
 *.so binary
 *.so.* binary
 *.tar.gz binary
+*.tar.xz binary
 *.gz binary
 *.zip binary
 *.apk binary

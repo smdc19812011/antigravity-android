@@ -164,7 +164,10 @@ def run(target_path, verify=False, dry_run=False, allow_missing=False, log=print
     for off in st["raw_mgr"]:
         data[off:off + 4] = sig.NOP_INSN_BYTES
     for off in st["raw_vrel"]:
-        data[off:off + len(sig.REPL_VOICE_RELAY)] = sig.REPL_VOICE_RELAY
+        if st["vrel_is_entry"]:
+            data[off:off + len(sig.REPL_VOICE_RELAY_ENTRY)] = sig.REPL_VOICE_RELAY_ENTRY
+        else:
+            data[off:off + len(sig.REPL_VOICE_RELAY)] = sig.REPL_VOICE_RELAY
     for off in st["raw_vall"]:
         if st["vall_is_entry"]:
             data[off:off + len(sig.REPL_VOICE_ALLOWED_ENTRY)] = sig.REPL_VOICE_ALLOWED_ENTRY

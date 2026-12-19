@@ -46,6 +46,21 @@ SIG_VOICE_RELAY = re.compile(rb"\xe4\x00\x00\xb4\x84\x04\x40\x39\xa4\x00\x00\x36
 PATCHED_VOICE_RELAY = re.compile(rb"(?<!\xe3[\x2b\x33]\x00\xf9)(\x1f\x20\x03\xd5){3}" + _VOICE_RET_TAIL, re.S)
 REPL_VOICE_RELAY = b"\x1f\x20\x03\xd5" * 3
 
+# --- Voice relay gate, v2.42+ shape -----------------------------------------
+# v2.42's isVoiceRelayEnabled was restructured into several internal
+# early-return branches (including calls into unrelated helper functions),
+# so the SIG_VOICE_RELAY blind byte shape above no longer occurs anywhere.
+# Same fix as isVoiceAllowedIn above: resolve by name via Go pclntab
+# (VOICE_RELAY_TARGET_FUNC) and overwrite its entry point directly with
+# `mov x0,#1 ; ret` -- it is a pure boolean query with no caller-visible
+# side effects, so short-circuiting every internal check is robust against
+# further internal restructuring.
+VOICE_RELAY_TARGET_FUNC = (
+    "google3/third_party/jetski/language_server/"
+    "language_server.(*Server).isVoiceRelayEnabled"
+)
+REPL_VOICE_RELAY_ENTRY = bytes.fromhex("200080d2c0035fd6")  # mov x0,#1 ; ret
+
 _VOICE_ALLOWED_PRE = rb"(?<=\xe3[\x2b\x33]\x00\xf9)"
 _VOICE_ALLOWED_TAIL = rb"\xe0\x03\x40\xb2\xfd\x83\x5f\xf8\xfe\x07[\x43\x44]\xf8\xc0\x03\x5f\xd6"
 SIG_VOICE_ALLOWED = re.compile(

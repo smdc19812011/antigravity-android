@@ -36,6 +36,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Universal zero-dependency Shizuku / Sui / Shizuku-fork Binder client.
@@ -424,12 +427,23 @@ public final class ShizukuBinderClient {
         return checkSelfPermission(binder);
     }
 
+    /** Standard exit code returned when a remote command exceeds its configured timeout (matches POSIX {@code timeout}). */
+    public static final int EXIT_CODE_TIMEOUT = 124;
+
+    /** Default wall-clock timeout for in-process {@link #execInProcess} calls (60 seconds). */
+    public static final long DEFAULT_IN_PROCESS_TIMEOUT_MS = 60_000L;
+
     /**
      * Executes a shell command in-process via Sui / Shizuku / Shizuku-fork Binder.
      * Returns {@code ExecResult} with {@code error != null} ONLY when no Sui/Shizuku transport
      * is reachable or authorized, allowing callers to fall back cleanly to CLI {@code rish}.
      */
     public static ExecResult execInProcess(Context context, String cmd, long permWaitMs) {
+        return execInProcess(context, cmd, permWaitMs, DEFAULT_IN_PROCESS_TIMEOUT_MS);
+    }
+
+    /** Executes a shell command in-process with an explicit wall-clock timeout ({@code <= 0} disables). */
+    public static ExecResult execInProcess(Context context, String cmd, long permWaitMs, long timeoutMs) {
         String pkg = context != null ? context.getPackageName() : resolveCallingPackage(null);
         IBinder binder = acquireBinder(context, pkg, 850L);
         if (binder == null || !binder.pingBinder()) {
@@ -446,15 +460,18 @@ public final class ShizukuBinderClient {
         String[] argv = new String[]{"/system/bin/sh", "-c", cmd};
         String[] env = buildCleanRemoteEnv();
         try {
-            int code = runRemoteProcess(binder, argv, env, dir, null, combined, combined);
+            int code = runRemoteProcess(binder, argv, env, dir, null, combined, combined, timeoutMs);
             String text = new String(combined.toByteArray(), StandardCharsets.UTF_8).trim();
+            if (code == EXIT_CODE_TIMEOUT && text.isEmpty()) {
+                text = "error: rish timed out after " + (timeoutMs / 1000L) + "s";
+            }
             return new ExecResult(code, text, null);
         } catch (Throwable t) {
             return new ExecResult(-1, "", "remote_exec_failed: " + t.getMessage());
         }
     }
 
-    /** Runs an arbitrary remote command via {@code IShizukuService.newProcess} (transaction 8). */
+    /** Runs an arbitrary remote command via {@code IShizukuService.newProcess} without a timeout. */
     public static int runRemoteProcess(IBinder serviceBinder,
                                        String[] argv,
                                        String[] env,
@@ -462,17 +479,55 @@ public final class ShizukuBinderClient {
                                        final InputStream stdinSrc,
                                        final OutputStream stdoutDst,
                                        final OutputStream stderrDst) throws Exception {
+        return runRemoteProcess(serviceBinder, argv, env, workingDir, stdinSrc, stdoutDst, stderrDst, 0L);
+    }
+
+    /**
+     * Runs an arbitrary remote command via {@code IShizukuService.newProcess} (transaction 8).
+     *
+     * @param timeoutMs wall-clock timeout in milliseconds; {@code <= 0} waits without a limit.
+     *                  When exceeded, the remote process is destroyed and {@link #EXIT_CODE_TIMEOUT}
+     *                  (124) is returned. A temporary JVM shutdown hook also destroys the remote
+     *                  process if the caller receives {@code SIGTERM}/{@code SIGINT}.
+     */
+    public static int runRemoteProcess(IBinder serviceBinder,
+                                       String[] argv,
+                                       String[] env,
+                                       String workingDir,
+                                       final InputStream stdinSrc,
+                                       final OutputStream stdoutDst,
+                                       final OutputStream stderrDst,
+                                       long timeoutMs) throws Exception {
         String safeDir = normalizeRemoteWorkingDir(serviceBinder, workingDir);
-        IBinder remoteProc;
+        final IBinder remoteProc;
         try {
             remoteProc = createRemoteProcess(serviceBinder, argv, env, safeDir);
         } catch (Throwable firstErr) {
             if (safeDir != null) {
-                remoteProc = createRemoteProcess(serviceBinder, argv, env, null);
+                return runRemoteProcessWithFallbackDir(serviceBinder, argv, env, stdinSrc, stdoutDst, stderrDst, timeoutMs);
             } else {
                 throw firstErr;
             }
         }
+        return driveRemoteProcess(remoteProc, stdinSrc, stdoutDst, stderrDst, timeoutMs);
+    }
+
+    private static int runRemoteProcessWithFallbackDir(IBinder serviceBinder,
+                                                       String[] argv,
+                                                       String[] env,
+                                                       InputStream stdinSrc,
+                                                       OutputStream stdoutDst,
+                                                       OutputStream stderrDst,
+                                                       long timeoutMs) throws Exception {
+        IBinder remoteProc = createRemoteProcess(serviceBinder, argv, env, null);
+        return driveRemoteProcess(remoteProc, stdinSrc, stdoutDst, stderrDst, timeoutMs);
+    }
+
+    private static int driveRemoteProcess(final IBinder remoteProc,
+                                          final InputStream stdinSrc,
+                                          final OutputStream stdoutDst,
+                                          final OutputStream stderrDst,
+                                          long timeoutMs) throws Exception {
         if (remoteProc == null) {
             throw new IOException("IShizukuService.newProcess returned null");
         }
@@ -481,15 +536,31 @@ public final class ShizukuBinderClient {
         final ParcelFileDescriptor stdoutPfd = getRemoteStreamPfd(remoteProc, PROC_TRANSACTION_getInputStream);
         final ParcelFileDescriptor stderrPfd = getRemoteStreamPfd(remoteProc, PROC_TRANSACTION_getErrorStream);
 
-        Thread stdinThread = null;
+        final AtomicBoolean finished = new AtomicBoolean(false);
+        Thread shutdownHook = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                if (finished.compareAndSet(false, true)) {
+                    closeQuietly(stdinPfd);
+                    destroyRemoteProcessBounded(remoteProc, 1500L);
+                }
+            }
+        }, "AgyRishShutdown");
+        boolean hookRegistered = false;
+        try {
+            Runtime.getRuntime().addShutdownHook(shutdownHook);
+            hookRegistered = true;
+        } catch (Throwable ignored) {
+        }
+
         if (stdinSrc != null && stdinPfd != null) {
-            stdinThread = new Thread(new Runnable() {
+            Thread stdinThread = new Thread(new Runnable() {
                 @Override
                 public void run() {
                     try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(stdinPfd)) {
                         byte[] buf = new byte[16384];
                         int n;
-                        while ((n = stdinSrc.read(buf)) != -1) {
+                        while (!finished.get() && (n = stdinSrc.read(buf)) != -1) {
                             out.write(buf, 0, n);
                             out.flush();
                         }
@@ -508,20 +579,78 @@ public final class ShizukuBinderClient {
         Thread outThread = startPumpThread(stdoutPfd, stdoutDst, "AgyRishStdout");
         Thread errThread = startPumpThread(stderrPfd, stderrDst, "AgyRishStderr");
 
-        int exitCode;
+        int exitCode = EXIT_CODE_TIMEOUT;
+        boolean timedOut = false;
         try {
-            exitCode = waitForRemoteProcess(remoteProc);
+            final AtomicInteger codeBox = new AtomicInteger(-1);
+            final AtomicReference<Throwable> errBox = new AtomicReference<>();
+            final AtomicBoolean doneBox = new AtomicBoolean(false);
+            Thread waitThread = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        codeBox.set(waitForRemoteProcess(remoteProc));
+                    } catch (Throwable t) {
+                        errBox.set(t);
+                    } finally {
+                        doneBox.set(true);
+                    }
+                }
+            }, "AgyRishWait");
+            waitThread.setDaemon(true);
+            waitThread.start();
+
+            try {
+                if (timeoutMs > 0L) {
+                    waitThread.join(timeoutMs);
+                } else {
+                    waitThread.join();
+                }
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                finished.set(true);
+                destroyRemoteProcessBounded(remoteProc, 1500L);
+                throw ie;
+            }
+
+            if (!doneBox.get()) {
+                timedOut = true;
+                finished.set(true);
+                closeQuietly(stdinPfd);
+                destroyRemoteProcessBounded(remoteProc, 1500L);
+                closeQuietly(stdoutPfd);
+                closeQuietly(stderrPfd);
+                exitCode = EXIT_CODE_TIMEOUT;
+            } else {
+                Throwable err = errBox.get();
+                if (err instanceof Exception) {
+                    throw (Exception) err;
+                } else if (err != null) {
+                    throw new IOException("remote wait failed", err);
+                }
+                exitCode = codeBox.get();
+            }
         } finally {
+            finished.set(true);
             closeQuietly(stdinPfd);
+            if (hookRegistered) {
+                try {
+                    Runtime.getRuntime().removeShutdownHook(shutdownHook);
+                } catch (Throwable ignored) {
+                }
+            }
         }
 
+        long drainMs = timedOut ? 250L : 3000L;
         if (outThread != null) {
-            outThread.join(3000L);
+            outThread.join(drainMs);
         }
         if (errThread != null) {
-            errThread.join(3000L);
+            errThread.join(drainMs);
         }
-        destroyRemoteProcessQuietly(remoteProc);
+        if (!timedOut) {
+            destroyRemoteProcessQuietly(remoteProc);
+        }
         return exitCode;
     }
 
@@ -1237,6 +1366,23 @@ public final class ShizukuBinderClient {
         } finally {
             data.recycle();
             reply.recycle();
+        }
+    }
+
+    private static void destroyRemoteProcessBounded(final IBinder remoteProc, long maxWaitMs) {
+        if (remoteProc == null) return;
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                destroyRemoteProcessQuietly(remoteProc);
+            }
+        }, "AgyRishDestroy");
+        t.setDaemon(true);
+        t.start();
+        try {
+            t.join(maxWaitMs);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
         }
     }
 

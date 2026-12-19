@@ -56,18 +56,70 @@ public final class RishExecutor {
         Map<String, String> env = pb.environment();
         env.remove("LD_LIBRARY_PATH");
         env.put("RISH_APPLICATION_ID", appContext.getPackageName());
+        env.put("RISH_NO_STDIN", "1");
+        env.put("RISH_TIMEOUT", String.valueOf(ShizukuBinderClient.DEFAULT_IN_PROCESS_TIMEOUT_MS / 1000L));
         pb.directory(appContext.getFilesDir());
         Process process = null;
         try {
             process = pb.start();
-            StringBuilder out = new StringBuilder();
-            BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-            String line;
-            while ((line = reader.readLine()) != null) {
-                out.append(line).append('\n');
+            // Never hold stdin open for non-interactive exec(cmd)
+            try {
+                process.getOutputStream().close();
+            } catch (Throwable ignored) {
             }
-            int code = process.waitFor();
-            String text = out.toString().trim();
+            final Process proc = process;
+            final StringBuilder out = new StringBuilder();
+            Thread readerThread = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(proc.getInputStream()))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            synchronized (out) {
+                                out.append(line).append('\n');
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }, "RishExecReader");
+            readerThread.setDaemon(true);
+            readerThread.start();
+
+            final int[] codeBox = new int[]{-1};
+            final boolean[] doneBox = new boolean[]{false};
+            Thread waitThread = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        codeBox[0] = proc.waitFor();
+                    } catch (InterruptedException ignored) {
+                        Thread.currentThread().interrupt();
+                    } finally {
+                        doneBox[0] = true;
+                    }
+                }
+            }, "RishExecWait");
+            waitThread.setDaemon(true);
+            waitThread.start();
+            waitThread.join(ShizukuBinderClient.DEFAULT_IN_PROCESS_TIMEOUT_MS + 2000L);
+            if (!doneBox[0]) {
+                proc.destroy();
+                readerThread.join(250L);
+                String partial;
+                synchronized (out) {
+                    partial = out.toString().trim();
+                }
+                return partial.isEmpty()
+                        ? ("error: rish timed out after " + (ShizukuBinderClient.DEFAULT_IN_PROCESS_TIMEOUT_MS / 1000L) + "s")
+                        : partial;
+            }
+            readerThread.join(2000L);
+            int code = codeBox[0];
+            String text;
+            synchronized (out) {
+                text = out.toString().trim();
+            }
             if (code != 0 && text.isEmpty()) {
                 return "error: rish exited " + code;
             }
