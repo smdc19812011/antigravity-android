@@ -3265,4 +3265,7 @@ var DICT_AR = {
   "Header name": "اسم الترويسة",
   "Message not sent": "لم يتم إرسال الرسالة",
   "Settings → Permissions": "الإعدادات ← الأذونات",
+  "Configure your interface layout, chat input, application behavior, and workspace defaults.": "اضبط تخطيط الواجهة ومربع إدخال الدردشة وسلوك التطبيق والإعدادات الافتراضية لمساحة العمل.",
+  "Queue until after the current turn.": "وضع في قائمة الانتظار حتى انتهاء الدور الحالي.",
+  "Search plugins...": "البحث في الملحقات...",
 };

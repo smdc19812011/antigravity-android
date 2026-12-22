@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-web/patch_main.py - Dynamic patcher for web/main.js (Antigravity v2.42.0 Android UI).
+web/patch_main.py - Dynamic patcher for web/main.js (Antigravity v2.42.1 Android UI).
 
 Applies:
 1. Android Bridge theme sync hooks (window.Android.getTheme / setTheme / setThemeByUser).
@@ -15,6 +15,8 @@ Applies:
 8. Gemini API Key (BYOK) in Settings -> Models + native Android relaunchApp().
 9. Official plugin OAuth flow (listPluginAuthProviders, local loopback redirect, window.Android.openUrl) and PDF.js error unmask.
 10. Background WebView notification visibility gate (document.visibilityState === "hidden" || !document.hasFocus()).
+11. Settings modal Skia OpenGL masked-surface fix (unmask settings-main-scroller, release modalScaleIn transform,
+    avoid nested Q1 desktop scroller) & on-demand lazy mounting of inactive Settings screens (_agVis).
 """
 
 import os
@@ -321,6 +323,41 @@ def apply_notification_visibility_patch(content):
     )
 
 
+def apply_settings_modal_gpu_and_lazy_patch(content):
+    # 1. Release modalScaleIn transform after the 200ms entrance animation finishes so Android WebView
+    #    does not pin a permanent full-dialog cc::TransformNode offscreen surface.
+    content = must_replace(
+        content,
+        '          @keyframes modalScaleIn {\\n            from { opacity: 0; transform: scale(0.95); }\\n            to { opacity: 1; transform: scale(1); }\\n          }\\n          .animate-modalFadeIn {\\n            animation: modalFadeIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;\\n          }\\n          .animate-backdropFadeIn {\\n            animation: modalFadeIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;\\n          }\\n          .animate-modalScaleIn {\\n            animation: modalScaleIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;\\n          }',
+        '          @keyframes modalScaleIn {\\n            from { opacity: 0; transform: scale(0.95); }\\n            to { opacity: 1; transform: none; }\\n          }\\n          .animate-modalFadeIn {\\n            animation: modalFadeIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;\\n          }\\n          .animate-backdropFadeIn {\\n            animation: modalFadeIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;\\n          }\\n          .animate-modalScaleIn {\\n            animation: modalScaleIn 200ms cubic-bezier(0.16, 1, 0.3, 1);\\n          }',
+        "modalScaleIn_release_transform",
+    )
+    # 2. Only make Q1 its own scroll container on Mobile Settings (snd === true); on Tablet/Desktop
+    #    settings-main-scroller is already the scroll container, preventing an unclipped >4800px nested layer.
+    content = must_replace(
+        content,
+        'l=H.useContext(snd);f=yj("w-full bg-transparent",f?"h-full overflow-y-auto":"");',
+        'l=H.useContext(snd);f=yj("w-full bg-transparent",f&&l?"h-full overflow-y-auto":"");',
+        "Q1_avoid_nested_desktop_scroller",
+    )
+    # 3. Track visited screens in ABd so opening Settings mounts only the active tab instead of all ~15 tabs at once.
+    content = must_replace(
+        content,
+        '(0,H.useEffect)(()=>{G.fireEvent("settings_page_viewed",{extra:{screen:A}})},[G,A]);return VL()?',
+        '(0,H.useEffect)(()=>{G.fireEvent("settings_page_viewed",{extra:{screen:A}})},[G,A]);var _agVis=(0,H.useRef)(null);_agVis.current||(_agVis.current=new Set);_agVis.current.add(A);_agVis.current.add(c);var _agHas=I=>_agVis.current.has(I);return VL()?',
+        "ABd_visited_screens_tracker",
+    )
+    # 4. Remove inline maskImage offscreen RenderSurface on settings-main-scroller (fixes black pane when
+    #    General height exceeds Android WebView Skia OpenGL Max surface area) and lazy-mount inactive screens.
+    content = must_replace(
+        content,
+        'second:H.createElement("div",{className:"relative w-full h-full min-h-0 flex-grow flex flex-col"},H.createElement("div",{ref:t,onScroll:D,"data-testid":"settings-main-scroller",className:"flex w-full h-full overflow-auto min-h-0",style:{maskImage:B.top&&B.bottom?"linear-gradient(to bottom, transparent, black 8px, black calc(100% - 8px), transparent)":B.top?"linear-gradient(to bottom, transparent, black 8px)":B.bottom?"linear-gradient(to bottom, black calc(100% - 8px), transparent)":\nvoid 0}},H.createElement("div",{className:"grow w-full"},H.createElement(Bld,null),d?H.createElement(Eyd,null):H.createElement(H.Fragment,null,f&&H.createElement("div",{style:{display:c==="Project General"||c==="Project Folders"||c==="Project Agent"?"block":"none"}},H.createElement(MAd,null)),H.createElement("div",{style:{display:A==="Account"?"block":"none"}},H.createElement(tqd,{isActive:a&&A==="Account"})),H.createElement("div",{style:{display:A==="General"?"block":"none"}},H.createElement(Vyd,\n{isActive:A==="General"})),H.createElement("div",{style:{display:c==="Appearance"?"block":"none"}},H.createElement(Hqd,null)),v&&H.createElement(v,{key:c,navigation:x}),l&&g&&H.createElement("div",{style:{display:c==="Jetski Chat"?"block":"none"}},H.createElement(g,null)),H.createElement("div",{style:{display:c==="Notifications"?"block":"none"}},H.createElement(Nvd,null)),H.createElement("div",{style:{display:c==="Customizations"?"block":"none"}},H.createElement(rzd,null)),H.createElement("div",{style:{display:c==="Automations"?"block":"none",paddingRight:"2.5rem"}},H.createElement(tEe,null)),r&&H.createElement("div",\n{style:{display:c==="Browser"?"block":"none"}},H.createElement(vrd,null)),H.createElement("div",{style:{display:c==="Permissions"?"block":"none"}},H.createElement(kxd,{isActive:a&&c==="Permissions"})),q&&H.createElement("div",{style:{display:c==="Voice"?"block":"none"}},H.createElement(lyd,null)),p&&H.createElement("div",{style:{display:c==="Import"?"block":"none"}},H.createElement(Qtd,{isActive:a&&c==="Import"})),k&&H.createElement("div",{style:{display:c==="Provide Feedback"?"block":"none"}},H.createElement(Ktd,\nnull)),H.createElement("div",{style:{display:c==="Shortcuts"?"block":"none"}},H.createElement(jyd,{isActive:c==="Shortcuts"})),H.createElement("div",{style:{display:c==="Models"?"block":"none"}},H.createElement(Kvd,{isActive:a&&c==="Models"})),H.createElement("div",{style:{display:c==="Developer"?"block":"none"}},H.createElement(ptd,null)),',
+        'second:H.createElement("div",{className:"relative w-full h-full min-h-0 flex-grow flex flex-col"},H.createElement("div",{ref:t,onScroll:D,"data-testid":"settings-main-scroller",className:"block w-full h-full overflow-y-auto overflow-x-hidden min-h-0"},H.createElement("div",{className:"grow w-full"},H.createElement(Bld,null),d?H.createElement(Eyd,null):H.createElement(H.Fragment,null,f&&(_agHas("Project General")||_agHas("Project Folders")||_agHas("Project Agent"))&&H.createElement("div",{style:{display:c==="Project General"||c==="Project Folders"||c==="Project Agent"?"block":"none"}},H.createElement(MAd,null)),_agHas("Account")&&H.createElement("div",{style:{display:A==="Account"?"block":"none"}},H.createElement(tqd,{isActive:a&&A==="Account"})),_agHas("General")&&H.createElement("div",{style:{display:A==="General"?"block":"none"}},H.createElement(Vyd,{isActive:A==="General"})),_agHas("Appearance")&&H.createElement("div",{style:{display:c==="Appearance"?"block":"none"}},H.createElement(Hqd,null)),v&&H.createElement(v,{key:c,navigation:x}),l&&g&&_agHas("Jetski Chat")&&H.createElement("div",{style:{display:c==="Jetski Chat"?"block":"none"}},H.createElement(g,null)),_agHas("Notifications")&&H.createElement("div",{style:{display:c==="Notifications"?"block":"none"}},H.createElement(Nvd,null)),_agHas("Customizations")&&H.createElement("div",{style:{display:c==="Customizations"?"block":"none"}},H.createElement(rzd,null)),_agHas("Automations")&&H.createElement("div",{style:{display:c==="Automations"?"block":"none",paddingRight:"2.5rem"}},H.createElement(tEe,null)),r&&_agHas("Browser")&&H.createElement("div",{style:{display:c==="Browser"?"block":"none"}},H.createElement(vrd,null)),_agHas("Permissions")&&H.createElement("div",{style:{display:c==="Permissions"?"block":"none"}},H.createElement(kxd,{isActive:a&&c==="Permissions"})),q&&_agHas("Voice")&&H.createElement("div",{style:{display:c==="Voice"?"block":"none"}},H.createElement(lyd,null)),p&&_agHas("Import")&&H.createElement("div",{style:{display:c==="Import"?"block":"none"}},H.createElement(Qtd,{isActive:a&&c==="Import"})),k&&_agHas("Provide Feedback")&&H.createElement("div",{style:{display:c==="Provide Feedback"?"block":"none"}},H.createElement(Ktd,null)),_agHas("Shortcuts")&&H.createElement("div",{style:{display:c==="Shortcuts"?"block":"none"}},H.createElement(jyd,{isActive:c==="Shortcuts"})),_agHas("Models")&&H.createElement("div",{style:{display:c==="Models"?"block":"none"}},H.createElement(Kvd,{isActive:a&&c==="Models"})),_agHas("Developer")&&H.createElement("div",{style:{display:c==="Developer"?"block":"none"}},H.createElement(ptd,null)),',
+        "settings_scroller_unmask_and_lazy_tabs",
+    )
+    return content
+
+
 def patch_main(file_path):
     if not os.path.isfile(file_path):
         print(f"[web-patch-2.42.0] file not found: {file_path}", file=sys.stderr)
@@ -346,13 +383,14 @@ def patch_main(file_path):
         and 'document.visibilityState==="hidden"||!document.hasFocus()' in content
         and 'case "Automations":return"schedule";' in content
         and 'paddingRight:"2.75rem"' in content
+        and "_agVis" in content
     ):
         patched = apply_custom_models_unlock_patch(content)
         patched = apply_appearance_anchor_patch(patched)
         patched = apply_android_folder_picker_patch(patched)
         patched = apply_projects_api_patch(patched)
         if patched != content:
-            with open(file_path, "w", encoding="utf-8", newline="\n") as f:
+            with open(file_path, "w", encoding="utf-8") as f:
                 f.write(patched)
             print("[web-patch-2.42.0] main.js already patched; applied custom-models unlock + appearance anchor + folder picker + projects API bridge")
         else:
@@ -724,13 +762,14 @@ def patch_main(file_path):
     content = apply_application_tab_patch(content)
     content = apply_android_sandbox_capability_patch(content)
     content = apply_lexical_composer_bidi_patch(content)
-    content = apply_gemini_api_key_patch(content)
-    content = apply_plugin_oauth_and_pdf_patch(content)
-    content = apply_notification_visibility_patch(content)
     content = apply_custom_models_unlock_patch(content)
     content = apply_appearance_anchor_patch(content)
     content = apply_android_folder_picker_patch(content)
     content = apply_projects_api_patch(content)
+    content = apply_gemini_api_key_patch(content)
+    content = apply_plugin_oauth_and_pdf_patch(content)
+    content = apply_notification_visibility_patch(content)
+    content = apply_settings_modal_gpu_and_lazy_patch(content)
 
     assert "Desktop Mode" not in content, "Desktop Mode must not be present in Android main.js"
 

@@ -176,7 +176,7 @@ var PATTERNS_ES = [
   [/^Restoring backup \((\d+)%\)…$/, 'Restaurando copia de seguridad ($1%)…'],
 
   // Models, Plans, Credits & Telemetry
-  [/^Your Plan: (.+)$/, 'Tu plan: $1'],
+  [/^Your [Pp]lan: (.+)$/, 'Tu plan: $1'],
   [/^Available AI [Cc]redits: (.+)$/, 'Créditos de IA disponibles: $1'],
   [/^When toggled on, (.+) will use your AI credits to fulfill model requests once you're out of model quota\. (.+) will always use your model quota first before using AI credits\.$/, 'Al activarlo, $1 usará tus créditos de IA para completar solicitudes cuando se agote tu cuota de modelos. $2 siempre usará primero tu cuota antes de consumir créditos de IA.'],
   [/^When toggled on, (.+) collects usage data to help Google enhance performance and features\.$/, 'Al activarlo, $1 recopila datos de uso para ayudar a Google a mejorar el rendimiento y las funciones.'],
@@ -272,7 +272,7 @@ var PATTERNS_ES = [
   [/^Connected to (.+)$/, 'Conectado a $1'],
   [/^Couldn't connect to (.+)$/, 'No se pudo conectar a $1'],
   [/^Configure (.+), values missing$/, 'Configurar $1 (faltan valores)'],
-  [/^Configure (.+)$/, 'Configurar $1'],
+  [/^Configure ([^.,]{1,48})$/, 'Configurar $1'],
   [/^Reconnect (.+)$/, 'Reconectar $1'],
   [/^Disconnect (.+)$/, 'Desconectar $1'],
   [/^Connect (.+)$/, 'Conectar $1'],
@@ -341,7 +341,7 @@ var PATTERNS_AR = [
   [/^Restoring backup \((\d+)%\)…$/, 'جارٍ استعادة النسخة الاحتياطية ($1%)…'],
 
   // Models, Plans, Credits & Telemetry
-  [/^Your Plan: (.+)$/, 'خطتك الحالية: $1'],
+  [/^Your [Pp]lan: (.+)$/, 'خطتك الحالية: $1'],
   [/^Available AI [Cc]redits: (.+)$/, 'رصيد الذكاء الاصطناعي المتاح: $1'],
   [/^When toggled on, (.+) will use your AI credits to fulfill model requests once you're out of model quota\. (.+) will always use your model quota first before using AI credits\.$/, 'عند التفعيل، سيستخدم $1 رصيد الذكاء الاصطناعي الخاص بك لتنفيذ الطلبات بعد نفاد حصة النماذج. سيستخدم $2 دائمًا حصتك الأساسية أولاً قبل استهلاك الرصيد.'],
   [/^When toggled on, (.+) collects usage data to help Google enhance performance and features\.$/, 'عند التفعيل، يجمع $1 بيانات الاستخدام لمساعدة Google على تحسين الأداء والميزات.'],
@@ -437,7 +437,7 @@ var PATTERNS_AR = [
   [/^Connected to (.+)$/, 'متصل بـ $1'],
   [/^Couldn't connect to (.+)$/, 'تعذّر الاتصال بـ $1'],
   [/^Configure (.+), values missing$/, 'ضبط $1 (توجد قيم ناقصة)'],
-  [/^Configure (.+)$/, 'ضبط $1'],
+  [/^Configure ([^.,]{1,48})$/, 'ضبط $1'],
   [/^Reconnect (.+)$/, 'إعادة الاتصال بـ $1'],
   [/^Disconnect (.+)$/, 'قطع الاتصال بـ $1'],
   [/^Connect (.+)$/, 'الاتصال بـ $1'],
@@ -506,7 +506,7 @@ var PATTERNS_ZH_CN = [
   [/^Restoring backup \((\d+)%\)…$/, '正在恢复备份 ($1%)…'],
 
   // Models, Plans, Credits & Telemetry
-  [/^Your Plan: (.+)$/, '当前套餐：$1'],
+  [/^Your [Pp]lan: (.+)$/, '当前套餐：$1'],
   [/^Available AI [Cc]redits: (.+)$/, '可用 AI 积分：$1'],
   [/^When toggled on, (.+) will use your AI credits to fulfill model requests once you're out of model quota\. (.+) will always use your model quota first before using AI credits\.$/, '开启后，当模型额度用尽时，$1 将使用您的 AI 积分继续响应请求。$2 始终优先使用您的模型额度，随后才会消耗 AI 积分。'],
   [/^When toggled on, (.+) collects usage data to help Google enhance performance and features\.$/, '开启后，$1 会收集使用数据，帮助 Google 改进性能和功能。'],
@@ -602,7 +602,7 @@ var PATTERNS_ZH_CN = [
   [/^Connected to (.+)$/, '已连接到 $1'],
   [/^Couldn't connect to (.+)$/, '无法连接到 $1'],
   [/^Configure (.+), values missing$/, '配置 $1（缺少参数）'],
-  [/^Configure (.+)$/, '配置 $1'],
+  [/^Configure ([^.,]{1,48})$/, '配置 $1'],
   [/^Reconnect (.+)$/, '重新连接 $1'],
   [/^Disconnect (.+)$/, '断开连接 $1'],
   [/^Connect (.+)$/, '连接 $1'],
@@ -671,7 +671,7 @@ var PATTERNS_ZH_TW = [
   [/^Restoring backup \((\d+)%\)…$/, '正在還原備份 ($1%)…'],
 
   // Models, Plans, Credits & Telemetry
-  [/^Your Plan: (.+)$/, '目前方案：$1'],
+  [/^Your [Pp]lan: (.+)$/, '目前方案：$1'],
   [/^Available AI [Cc]redits: (.+)$/, '可用 AI 點數：$1'],
   [/^When toggled on, (.+) will use your AI credits to fulfill model requests once you're out of model quota\. (.+) will always use your model quota first before using AI credits\.$/, '開啟後，當模型額度用盡時，$1 將使用您的 AI 點數繼續回應請求。$2 一律優先使用您的模型額度，之後才會消耗 AI 點數。'],
   [/^When toggled on, (.+) collects usage data to help Google enhance performance and features\.$/, '開啟後，$1 會收集使用資料，協助 Google 提升效能與功能。'],
@@ -767,7 +767,7 @@ var PATTERNS_ZH_TW = [
   [/^Connected to (.+)$/, '已連線至 $1'],
   [/^Couldn't connect to (.+)$/, '無法連線至 $1'],
   [/^Configure (.+), values missing$/, '設定 $1（缺少參數）'],
-  [/^Configure (.+)$/, '設定 $1'],
+  [/^Configure ([^.,]{1,48})$/, '設定 $1'],
   [/^Reconnect (.+)$/, '重新連線 $1'],
   [/^Disconnect (.+)$/, '中斷連線 $1'],
   [/^Connect (.+)$/, '連線 $1'],
@@ -836,7 +836,7 @@ var PATTERNS_RU = [
   [/^Restoring backup \((\d+)%\)…$/, 'Восстановление резервной копии ($1%)…'],
 
   // Models, Plans, Credits & Telemetry
-  [/^Your Plan: (.+)$/, 'Ваш план: $1'],
+  [/^Your [Pp]lan: (.+)$/, 'Ваш план: $1'],
   [/^Available AI [Cc]redits: (.+)$/, 'Доступно AI-кредитов: $1'],
   [/^When toggled on, (.+) will use your AI credits to fulfill model requests once you're out of model quota\. (.+) will always use your model quota first before using AI credits\.$/, 'Когда включено, $1 будет использовать ваши AI-кредиты для запросов после исчерпания квоты моделей. $2 всегда сначала расходует квоту моделей.'],
   [/^When toggled on, (.+) collects usage data to help Google enhance performance and features\.$/, 'Когда включено, $1 собирает данные об использовании, чтобы помочь Google улучшать производительность и функции.'],
@@ -932,7 +932,7 @@ var PATTERNS_RU = [
   [/^Connected to (.+)$/, 'Подключено к $1'],
   [/^Couldn't connect to (.+)$/, 'Не удалось подключиться к $1'],
   [/^Configure (.+), values missing$/, 'Настроить $1 (не хватает значений)'],
-  [/^Configure (.+)$/, 'Настроить $1'],
+  [/^Configure ([^.,]{1,48})$/, 'Настроить $1'],
   [/^Reconnect (.+)$/, 'Переподключить $1'],
   [/^Disconnect (.+)$/, 'Отключить $1'],
   [/^Connect (.+)$/, 'Подключить $1'],

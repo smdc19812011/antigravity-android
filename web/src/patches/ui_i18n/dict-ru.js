@@ -3265,4 +3265,7 @@ var DICT_RU = {
   "Header name": "Имя заголовка",
   "Message not sent": "Сообщение не отправлено",
   "Settings → Permissions": "Настройки → Разрешения",
+  "Configure your interface layout, chat input, application behavior, and workspace defaults.": "Настройте макет интерфейса, поле ввода чата, поведение приложения и параметры рабочей области по умолчанию.",
+  "Queue until after the current turn.": "Поставить в очередь до завершения текущего шага.",
+  "Search plugins...": "Поиск плагинов...",
 };

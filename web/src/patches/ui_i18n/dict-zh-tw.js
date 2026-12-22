@@ -3265,4 +3265,7 @@ var DICT_ZH_TW = {
   "Header name": "標頭名稱",
   "Message not sent": "未傳送訊息",
   "Settings → Permissions": "設定 → 權限",
+  "Configure your interface layout, chat input, application behavior, and workspace defaults.": "設定介面版面配置、聊天輸入框、應用程式行為與工作區預設值。",
+  "Queue until after the current turn.": "排隊等待目前回合結束後傳送。",
+  "Search plugins...": "搜尋外掛程式...",
 };

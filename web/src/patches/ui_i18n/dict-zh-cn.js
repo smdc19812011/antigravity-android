@@ -3265,4 +3265,7 @@ var DICT_ZH_CN = {
   "Header name": "请求头名称",
   "Message not sent": "消息未发送",
   "Settings → Permissions": "设置 → 权限",
+  "Configure your interface layout, chat input, application behavior, and workspace defaults.": "配置界面布局、聊天输入框、应用行为及工作区默认设置。",
+  "Queue until after the current turn.": "排队等待当前回合结束后发送。",
+  "Search plugins...": "搜索插件...",
 };

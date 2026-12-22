@@ -3265,4 +3265,7 @@ var DICT_ES = {
   "Header name": "Nombre del encabezado",
   "Message not sent": "Mensaje no enviado",
   "Settings → Permissions": "Ajustes → Permisos",
+  "Configure your interface layout, chat input, application behavior, and workspace defaults.": "Configura el diseño de la interfaz, el cuadro de entrada, el comportamiento de la aplicación y los valores predeterminados del espacio de trabajo.",
+  "Queue until after the current turn.": "Poner en cola hasta después del turno actual.",
+  "Search plugins...": "Buscar plugins...",
 };
