@@ -43,9 +43,10 @@ import java.util.Map;
 
 /**
  * Native in-app auto-updater backing window.electronUpdater on Android.
- * Checks GitHub Releases (Yhoanes/antigravity-android), downloads newer APKs
- * in the background, exposes "Restart to Update", and installs silently via
- * Shizuku (pm install -r -d) or via Android's standard PackageInstaller.
+ * Checks GitHub Releases (smdc19812011/antigravity-android, this fork's own
+ * rolling release), downloads newer APKs in the background, exposes
+ * "Restart to Update", and installs silently via Shizuku (pm install -r -d)
+ * or via Android's standard PackageInstaller.
  */
 public final class AppUpdateManager {
 
@@ -58,7 +59,7 @@ public final class AppUpdateManager {
     public static final String STATE_READY = "ready";
 
     private static final String RELEASES_LATEST_URL =
-            "https://api.github.com/repos/Yhoanes/antigravity-android/releases/latest";
+            "https://api.github.com/repos/smdc19812011/antigravity-android/releases/latest";
     private static final String USER_AGENT = "Antigravity-Android-Updater/2.42.1";
     private static final long MIN_AUTO_CHECK_GAP_MS = 45_000L;
     private static final String UPDATES_CHANNEL_ID = "agy_updates_channel";
